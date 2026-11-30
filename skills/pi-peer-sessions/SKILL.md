@@ -38,9 +38,10 @@ ChatGPT sign-in is on `openai`, so a legacy OAuth error is not a reason to sign
 in to `openai-codex` again.
 
 Confirm an existing session's identity, availability and intended work before
-reusing it. A matching cwd is not enough. For concurrent writers, use
-the workspace guidance in `jujutsu` before launch; read-only peers can share
-the checkout.
+reusing it. A matching cwd is not enough. Prefer the main checkout for writers
+as well as readers: agree on owned files and generated outputs through Intercom,
+and serialize commits and branch moves. Use the workspace guidance in `jujutsu`
+when overlap makes isolation necessary or the user requests it.
 
 Keep the returned block ID. Resolve its Pi session through launch metadata
 or terminal agent metadata, then match the live Intercom roster.

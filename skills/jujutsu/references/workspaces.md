@@ -1,7 +1,10 @@
-# Isolated checkouts
+# Choosing a checkout
 
-Use a separate checkout when the user asks for isolation or when concurrent
-writers need to change the same repository. Start it from the intended base:
+Default to the main workdir and the repository’s actual default branch or bookmark. Don’t fork, create a branch, or open a worktree just because another agent is present. Respect an explicitly requested checkout. Before switching an occupied checkout, identify its owner and what would move.
+
+In a shared checkout, agree on files and generated outputs with the other writers; use Intercom when it’s available. Coordinate before moving HEAD, the working-copy parent or a bookmark. Inspect the actual diff just before committing: select only your paths or hunks, and leave mixed changes alone if ownership is unclear. Run final checks against the exact integrated revision. For normal integration, bring verified work onto up-to-date local main; don’t reset diverged history, merge unrelated branches, bypass review gates or push without authorization.
+
+Isolate when requested, or when coordinating or sequencing the work would be impractical (for example, two incompatible dependency versions need the same build directory). Agree on the base and who will integrate the result back into local main. Start the separate checkout from the intended base:
 `@` may contain another writer's work, and `trunk()` may be older than the
 latest remote commit. Check both before choosing.
 

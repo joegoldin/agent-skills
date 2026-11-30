@@ -37,10 +37,10 @@ resumable work.
 2. Identify independently testable components and actual dependencies. Record
    each task's contract (below), workspace, owner, next gate and handoff path.
    Keep tightly coupled work together rather than manufacturing parallelism.
-3. Run ready tasks. Concurrent writers get distinct isolated workspaces and
-   exclusive file ownership. Overlapping work is serial; tests that generate
-   files are writers too. Never put concurrent writers in one checkout, even
-   with disjoint files.
+3. Run ready tasks in the main checkout with agreed file ownership. Tests that
+   generate files are writers too. Sequence overlapping edits and VCS operations;
+   isolate only on request or when shared work would interfere materially.
+   Commit only owned changes and verify the integrated revision.
 4. Handle each result as it arrives. Validate its evidence, review it against
    the brief, and resolve blocking findings. Unrelated tasks can keep moving;
    a dependent task starts only when its prerequisite contract and required
