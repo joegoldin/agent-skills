@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import subprocess
 import sys
 import tempfile
@@ -18,12 +19,17 @@ with tempfile.TemporaryDirectory() as scratch:
         '- [ ] Run smoke tests\n'
         '- [/] Deploy upgrade ([runbook](../../../docs/staging%20notes.md))\n'
         '- [x] Check prerequisites\n'
+        '- [ ] Verify the configured Synthetic pins against the live catalog\n'
+        '- [ ] #aa Parent; next #ac\n'
+        '  - [ ] #ab Child of #aa\n'
+        '    - [ ] #ac Grandchild; after #ab\n'
     )
     socket = root / 'tmux.sock'
 
     def tmux(*args, check=True):
         return subprocess.run(
             ['tmux', '-u', '-f', '/dev/null', '-S', str(socket), *args],
+            env={**os.environ, 'XDG_STATE_HOME': str(root / 'state')},
             cwd=root, capture_output=True, encoding='utf-8', check=check,
         )
 
@@ -44,6 +50,13 @@ with tempfile.TemporaryDirectory() as scratch:
         view = screen('□', '◩', '✓', 'runbook', 'SPC State', '^S Save', 'q Quit')
         assert 'Deploy upgrade (runbook)' in view, view
         assert 'staging%20notes.md' not in view, view
+        tmux('resize-window', '-x', '34', '-y', '18')
+        narrow = screen('Verify the', 'catalog')
+        label = 'Verify the configured Synthetic pins against the live catalog'
+        assert label not in narrow and label in ' '.join(narrow.split()), narrow
+        tmux('resize-window', '-x', '82', '-y', '18')
+        screen('Verify the configured Synthetic pins against the live catalog')
+        tmux('resize-window', '-x', '50', '-y', '18')
         print(view.rstrip())
 
         send('3', 'G', 'Space')
@@ -62,6 +75,21 @@ with tempfile.TemporaryDirectory() as scratch:
         updated.write_text(checklist.read_text().replace('[/] Deploy', '[x] Deploy'))
         updated.replace(checklist)
         screen('✓ Deploy upgrade')
+
+        send('7', 'G', '$', 'Enter', 'Space', 'Space', 'C-s')
+        screen('✓ #ac Grandchild')
+        assert '    - [x] #ac Grandchild; after #ab' in checklist.read_text()
+        send('$', 'Enter', 'Space', 'Space', 'C-s')
+        screen('✓ #ab Child')
+        assert '  - [x] #ab Child of #aa' in checklist.read_text()
+
+        send('9', 'G', 'Space')
+        screen('□ #ac Grandchild')
+        updated.write_text(checklist.read_text().replace('#aa Parent', '#aa Updated parent'))
+        updated.replace(checklist)
+        screen('Updated parent', '✓ #ac Grandchild')
+        drafts = list((root / 'state/checklist-view/drafts').glob('checklist-*'))
+        assert len(drafts) == 1 and '    - [ ] #ac Grandchild' in drafts[0].read_text(), drafts
 
         send('4', 'G', '0', 'Enter')
         screen('Staging runbook', 'Confirm the deployment.')

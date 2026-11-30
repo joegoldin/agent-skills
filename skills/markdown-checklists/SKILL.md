@@ -27,10 +27,14 @@ Use the same compact format in chat and in files: a short title and one line per
 ```markdown
 # Upgrade staging
 
-- [x] Smoke-test the repair
-- [/] Deploy the upgrade ([runbook](../../../docs/staging-upgrade.md))
-- [ ] Verify the upgrade
+- [/] #aa Upgrade staging
+  - [x] #ab Smoke-test the repair
+  - [/] #ac Deploy after #ab ([runbook](../../../docs/staging-upgrade.md))
+    - [ ] #ad Verify the deployed version
+- [ ] #ae Promote after #ad
 ```
+
+Give each task a stable lowercase ID immediately after the checkbox. For new lists start at `#aa`, then `#ab` … `#az`, `#ba`; keep existing IDs (including `#a` … `#z`) on edits and moves. Use the next unused ID for additions. Indent children by two spaces per level, up to two levels below the root. Refer to earlier or later items by ID, not position. In the viewer, Enter on a `#ref` jumps to its task.
 
 Read the current file before updating it. A checklist is task scratch, not a permission record or audit log. Use `[ ]` for pending work, `[/]` for work in progress, and `[x]` only when evidence confirms completion. Keep the `[/]` marker even in renderers that display it as plain text. For a blocked item, give the blocker or next action in a short phrase and link details if needed. On resume, reconcile the same file with current results. A checked box records progress; it does not execute anything or waive a gate.
 
@@ -48,4 +52,4 @@ When you create or resume a checklist in Rex, show it beside your pane unless th
 rex split -s SESSION -b BLOCK --split=right --ratio 40 --focus=false -c /absolute/worktree --label Checklist --shell=none --json -- /absolute/path/to/checklist-view /absolute/path/to/checklist.md
 ```
 
-Save the returned viewer block ID and capture it once to check rendering. The bottom bar shows how to cycle a task with Space, follow a link with Enter, edit with `e`, save with Ctrl+S, or quit with `q`. The pane reloads external saves when there are no unsaved edits. When sharing the file, save pane edits before someone else writes it. Without Rex, share the path or run `checklist-view` in a terminal; if it isn't installed, open the plain Markdown.
+Save the returned viewer block ID and capture it once to check rendering. The bottom bar shows how to cycle a task with Space, follow a link with Enter, edit with `e`, save with Ctrl+S, or quit with `q`. The preview reloads external saves while idle, including atomic file replacements. If a disk update conflicts with unsaved edits, the viewer keeps a private draft before reloading; `:ChecklistDraft` shows the recovery path. Save edits before handing the checklist to another writer. Without Rex, share the path or run `checklist-view` in a terminal; if it isn't installed, open the plain Markdown.
