@@ -23,7 +23,8 @@ latest remote commit. Check both before choosing.
    git worktree add -b task ~/.worktrees/project/task origin/main
    ```
 
-4. Report the path and base. Verify the new checkout's status before editing.
+4. In Pi Auto Mode, creating a linked checkout does not grant write or execute access there. Keep creation, inspection, file edits and test runs in separate calls. Use a file tool for the first write so the approval shows its target. If approval times out and blocks the task, report the action and target. Retry after explicit user authorization if still needed; permission checks still apply. The user can also review the action under `/permissions` → **Denied**.
+5. Report the path and base. Verify the new checkout's status before editing.
    Use its project environment for the needed checks; don't carry failed
    baseline checks over as regressions. For integration and cleanup after the
    work is done, use `finishing-a-development-branch`.
