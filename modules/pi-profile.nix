@@ -132,7 +132,6 @@ in
         # the terminal. The transcript is printed when pi exits.
         tuiMode = "fullscreen";
         enableAnalytics = false;
-        enableInstallTelemetry = false;
         quietStartup = true;
         # Built in since pi 0.99.0 but registered inactive. MCP servers reach
         # the model through codemode's searchTools() by default.
