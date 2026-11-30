@@ -42,10 +42,10 @@ In Pi, `/todos` opens a checklist from the current worktree beside your pane
 without moving focus. If there are several checklists, pick one from the list
 (newest first). Outside Rex, the command shows the selected file's path.
 
-When the user asks the agent to open a side pane, use the `rex` skill to verify the target session and block. Reuse a live preview of the same file; otherwise open a non-focused split, substituting the verified IDs and absolute paths:
+When you create or resume a checklist in Rex, show it beside your pane unless the user opts out of the preview. A chat link alone does not show the live checklist. Use the `rex` skill to verify the target session and block. Reuse a live preview of the same file; otherwise open a non-focused split. Use `PI_CHECKLIST_VIEWER` when set, or resolve `checklist-view` on `PATH`:
 
 ```fish
-rex split -s SESSION -b BLOCK --split=right --ratio 40 --focus=false -c /absolute/worktree --label Checklist --json -- checklist-view /absolute/path/to/checklist.md
+rex split -s SESSION -b BLOCK --split=right --ratio 40 --focus=false -c /absolute/worktree --label Checklist --shell=none --json -- /absolute/path/to/checklist-view /absolute/path/to/checklist.md
 ```
 
 Save the returned viewer block ID and capture it once to check rendering. The bottom bar shows how to cycle a task with Space, follow a link with Enter, edit with `e`, save with Ctrl+S, or quit with `q`. The pane reloads external saves when there are no unsaved edits. When sharing the file, save pane edits before someone else writes it. Without Rex, share the path or run `checklist-view` in a terminal; if it isn't installed, open the plain Markdown.
