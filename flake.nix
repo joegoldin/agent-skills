@@ -648,8 +648,8 @@
                   pkgs.python3
                   pkgs.bash
                   pkgs.coreutils
-                ]
-                ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.procps ];
+                  pkgs.ps
+                ];
               }
               ''
                 mkdir -p packages tests
