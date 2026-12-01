@@ -7,9 +7,11 @@ description: Track multi-step work in a local Markdown checklist and optionally 
 
 The Markdown file is the tracker. No Pi session state or Rex pane is required to read or edit it.
 
-## Keep one file per work batch
+## Reuse the checklist
 
-For read-only work, track milestones in the conversation unless the user asks for a file. Otherwise, reuse the task's local checklist or create `.pi/todo/<topic>.<unique-suffix>/checklist.md` under the active checkout or working directory. Use the worktree you're actually working in, not another checkout or your home directory. If there's no suitable writable directory or `.pi` or `.pi/todo` is a symlink, track progress in the conversation instead.
+For read-only work, track milestones in the conversation unless the user asks for a file. Otherwise, look for the checklist already open for this work. Update its tasks while the goal is unchanged. For a new phase or a follow-on goal, append a new `# Title` below the earlier list in the same file. Leave old tasks and their actual states intact; older sections start collapsed. Use `##` subheadings sparingly, for groups worth expanding independently; a few related steps usually need only indentation.
+
+Start a separate `.pi/todo/<topic>.<unique-suffix>/checklist.md` only for genuinely independent work, a different worktree, or a checklist that needs its own writer or handoff. Use the worktree you're actually working in, not another checkout or your home directory. If there's no suitable writable directory or `.pi` or `.pi/todo` is a symlink, track progress in the conversation instead.
 
 From the active checkout or working directory, in fish:
 
@@ -34,7 +36,7 @@ Use the same compact format in chat and in files: a short title and one line per
 - [ ] #ae Promote after #ad
 ```
 
-Give each task a stable lowercase ID immediately after the checkbox. For new lists start at `#aa`, then `#ab` … `#az`, `#ba`; keep existing IDs (including `#a` … `#z`) on edits and moves. Use the next unused ID for additions. Indent children by two spaces per level, up to two levels below the root. Refer to earlier or later items by ID, not position. Enter follows the first task reference on the selected line.
+Give each task a stable lowercase ID immediately after the checkbox. For new files start at `#aa`, then `#ab` … `#az`, `#ba`; keep existing IDs (including `#a` … `#z`) on edits and moves. Use the next unused ID anywhere in the file, including its folded history. Indent children by two spaces per level, up to two levels below the root. Refer to earlier or later items by ID, not position. Enter follows the first task reference on the selected line.
 
 Read the current file before updating it. A checklist is task scratch, not a permission record or audit log. Use `[ ]` for pending work, `[/]` for work in progress, and `[x]` only when evidence confirms completion. Keep the `[/]` marker even in renderers that display it as plain text. For a blocked item, give the blocker or next action in a short phrase and link details if needed. On resume, reconcile the same file with current results. A checked box records progress; it does not execute anything or waive a gate.
 
@@ -46,10 +48,8 @@ In Pi, `/todos` opens a checklist from the current worktree beside your pane
 without moving focus. If there are several checklists, pick one from the list
 (newest first). Outside Rex, the command shows the selected file's path.
 
-When you create or resume a checklist in Rex, show it beside your pane unless the user opts out of the preview. A chat link alone does not show the live checklist. Use the `rex` skill to verify the target session and block. Reuse a live preview of the same file; otherwise open a non-focused split. Use `PI_CHECKLIST_VIEWER` when set, or resolve `checklist-view` on `PATH`:
+When you create or resume a checklist in Rex, preview it unless the user opts out. Run `checklist-open /absolute/path/to/checklist.md` from the calling pane (or use the `checklist-open` beside `PI_CHECKLIST_VIEWER`). It verifies the pane, reuses the same checklist, floats short lists over the caller without taking focus, and docks long lists or multiple checklists in the same window.
 
-```fish
-rex split -s SESSION -b BLOCK --split=right --ratio 40 --focus=false -c /absolute/worktree --label Checklist --shell=none --json -- /absolute/path/to/checklist-view /absolute/path/to/checklist.md
-```
+Save the returned viewer block ID and capture it once to check rendering. Reusing the same file needs no new pane. If a new file *replaces* the checklist for this task, open and verify the new preview first. Then inspect the recorded old pane and quit it with Ctrl-X only if it is still this task’s old viewer in preview mode. Leave it alone if it is editing, has an unsaved draft, belongs to another task, or its identity is uncertain. Never close panes just because a checklist is old or complete.
 
-Save the returned viewer block ID and capture it once to check rendering. The viewer opens on a blank line at the end. Space cycles a task; Enter follows a task reference or local link. Edit a line with `e`, add one with `a`, save with Ctrl+S, or cancel with Esc. The preview reloads external saves, including atomic replacements. If another writer changed the file while you edited, saving keeps your version in a private `.todo-draft-*` file beside the checklist and shows its name. Save edits before handing the checklist to another writer. Without Rex, share the path or run `checklist-view` in a terminal; if it isn't installed, open the plain Markdown.
+Space cycles a task. On a heading, Space, Enter, or clicking its triangle folds or unfolds it. Ctrl-E opens nano. Ctrl-A adds a checkbox; type `# Title` instead to append a checklist, or `## Title` for a subgroup. No separate section shortcut is needed. The preview reloads external saves, including atomic replacements. If another writer changed the file while you edited, saving keeps your version in a private `.todo-draft-*` file beside the checklist and shows its name. Save edits before handing the checklist to another writer. Without Rex, share the path or run `checklist-view` in a terminal; if it isn't installed, open the plain Markdown.

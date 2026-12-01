@@ -1170,7 +1170,10 @@
               }
               ''
                 export HOME="$TMPDIR"
-                python3 ${self.packages.${system}.checklist-view.src}/tests/terminal.py ${lib.getExe self.packages.${system}.checklist-view}
+                python3 ${./tests/checklist-placement.py} ${./packages/checklist-view/checklist-open.py}
+                python3 ${self.packages.${system}.checklist-view.src}/tests/terminal.py ${
+                  lib.getExe self.packages.${system}.checklist-view
+                }
                 touch "$out"
               '';
 

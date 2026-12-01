@@ -52,20 +52,13 @@ try {
 
   selected = choices[1];
   await run();
-  assert.equal(calls.length, 2);
-  assert.deepEqual(calls[0], { program: "rex", args: ["--autostart=false", "--timeout", "5s", "whoami", "--json"], options: { cwd, timeout: 7000 } });
-  assert.deepEqual(calls[1].args, ["--autostart=false", "--timeout", "5s", "split", "-s", session, "-b", block, "--split=right", "--ratio=40", "--focus=false", "-c", cwd, "--label", "Checklist", "--shell=none", "--", viewer, join(cwd, selected)]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], {program: join(cwd, "checklist-open"), args: [join(cwd,selected)],options:{cwd,timeout:30000}});
   assert.equal(notices.length, 0);
 
   splitCode = 1;
   await run();
   assert.deepEqual(notices.pop(), ["Could not open checklist: split error", "error"]);
-
-  reportedBlock = "block:stale";
-  calls.length = 0;
-  await run();
-  assert.equal(calls.length, 1);
-  assert.match(notices.pop()[0], /Could not verify/);
 
   delete process.env.REX_BLOCK;
   calls.length = 0;
