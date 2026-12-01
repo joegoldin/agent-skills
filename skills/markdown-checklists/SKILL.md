@@ -42,6 +42,10 @@ Read the current file before updating it. A checklist is task scratch, not a per
 
 For shared work, give agents the same absolute path and distinct items. Keep one writer (the coordinator by default); peers send evidence for their items rather than racing to rewrite the file. If agents cannot access the same filesystem, exchange updates and let the coordinator edit. A checklist does not authorize delegation or network sync.
 
+For an assigned task, optionally append `<!-- pi-owner: id=FULL_INTERCOM_ID name=routing rex-block=block:UUID -->` to its checkbox line. Get the exact ID and last-known pane from the live Intercom roster; use a short human-readable label (letters, numbers, dots, underscores or hyphens). Do not invent an owner or tag routine solo work. Click `π – routing` or select the task and press Tab then Enter. `/todos back` in the visited Pi pane returns to that checklist. An offline or unverifiable owner is not a reason to open another pane.
+
+Keep coordination in Intercom and refer to task IDs. Put a lasting caveat beneath its task. When a decision spans tasks, append `## Handoff notes` with one Markdown bullet per decision; it starts folded. Omit empty sections and chat transcripts.
+
 ## Show the live checklist in Rex
 
 In Pi, `/todos` opens a checklist from the current worktree beside your pane

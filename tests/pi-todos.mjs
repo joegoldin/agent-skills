@@ -26,7 +26,7 @@ todos({
       : { code: splitCode, stderr: "split error" };
   },
 });
-const run = () => command.handler("", { cwd, ui: {
+const run = (args = "") => command.handler(args, { cwd, ui: {
   notify: (message, type) => notices.push([message, type]),
   select: (_, items) => { choices = items; return selected; },
 } });
@@ -56,6 +56,8 @@ try {
   assert.deepEqual(calls[0], {program: join(cwd, "checklist-open"), args: [join(cwd,selected)],options:{cwd,timeout:30000}});
   assert.equal(notices.length, 0);
 
+  await run("back");
+  assert.deepEqual(calls.at(-1), {program: join(cwd, "checklist-visit"), args: ["back"], options:{cwd,timeout:10000}});
   splitCode = 1;
   await run();
   assert.deepEqual(notices.pop(), ["Could not open checklist: split error", "error"]);

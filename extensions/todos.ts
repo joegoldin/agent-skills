@@ -35,10 +35,17 @@ async function findViewer(): Promise<string | undefined> {
 
 export default function todos(pi: ExtensionAPI) {
   pi.registerCommand("todos", {
-    description: "Open a worktree checklist in Rex",
-    handler: async (_args, ctx) => {
+    description: "Open a worktree checklist in Rex, or /todos back to return from an owner badge",
+    handler: async (args, ctx) => {
       const { cwd, ui } = ctx;
       try {
+        if (args.trim() === "back") {
+          const viewer = await findViewer();
+          if (!process.env.REX_BLOCK || !viewer) throw new Error("Checklist return needs a Rex pane and viewer");
+          const result = await pi.exec(join(dirname(viewer), "checklist-visit"), ["back"], { cwd, timeout: 10000 });
+          if (result.code !== 0) throw new Error(result.stderr.trim() || "Checklist return unavailable");
+          return;
+        }
         const files = await checklists(cwd);
         let [file] = files;
         if (!file) {
