@@ -50,7 +50,7 @@ let
     }).config;
   activationText =
     lib.replaceStrings [ "${homeMarker}/${agentDirectory}" homeMarker ] [ ''"$agent_dir"'' ''"$HOME"'' ]
-      profile.home.activation.${activation}.data;
+      (profile.home.activation.${activation}.data or "");
   files = builtins.removeAttrs profile.home.file [ ".agents/skills" ];
   linkFile =
     path: file:

@@ -998,7 +998,10 @@
                   ${lib.getExe self.packages.${system}.codex} --version
                 done
                 jq -e '.skillListingBudgetFraction == 0.04' "$HOME/.claude/settings.json"
-                jq -e '.notifications' "$HOME/.gemini/antigravity-cli/settings.json"
+                agy_settings="$HOME/.gemini/antigravity-cli/settings.json"
+                if [ -e "$agy_settings" ]; then
+                  jq -e 'has("notifications") | not' "$agy_settings"
+                fi
                 yj -tj < "$HOME/.codex/config.toml" | jq -e --arg home "$HOME" '
                   .model == "gpt-5.6-sol" and .sandbox_mode == "workspace-write"
                   and (.agents["nix-analyzer"].config_file == ($home + "/.codex/agents/nix-analyzer.toml"))
@@ -1385,7 +1388,6 @@
             programs.antigravity-cli-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-plugin ] ++ antigravityPlugins
             );
-            programs.antigravity-cli-nix.settings = lib.mkBefore { notifications = true; };
           };
 
         codex =

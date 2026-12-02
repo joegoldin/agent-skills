@@ -79,9 +79,9 @@ built-in prompts, while Pi gets a full replacement prompt. It also sets the
 classifiers follow; your own `programs.agent-skills.autoMode` entries add to
 them. The Pi profile adds extensions, auto mode, and `/todos` for opening a
 worktree checklist in Rex.
-The Claude module sets the skill listing budget, the Codex module sets the
-model, effort, approvals, and sandbox defaults, and the Antigravity module
-turns on notifications. You can override these defaults in your own module.
+The Claude module sets the skill listing budget, and the Codex module sets the
+model, effort, approvals, and sandbox defaults. You can override these defaults
+in your own module. Antigravity manages its own notifications.
 See [the shared options](modules/agent-skills.nix),
 [the Pi profile](modules/pi-profile.nix), and the
 [pi-nix README](https://github.com/joegoldin/pi-nix#readme) for Pi's base options.
