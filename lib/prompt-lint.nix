@@ -7,7 +7,7 @@
 # and contradicts the injected truth sitting next to it in the same context.
 #
 # Matching is token-based rather than substring-based, which buys word
-# boundaries for free: "sem" does not match inside "semantic", and
+# boundaries for free: "zmx" does not match inside "zmxd", and
 # "writing-plans" matches as one token because hyphens are part of a token.
 { lib }:
 rec {

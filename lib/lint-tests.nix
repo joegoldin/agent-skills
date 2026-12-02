@@ -120,10 +120,10 @@ lib.debug.runTests {
     expected = true;
   };
   testSpaceFormWithInternalSpacesRejected = {
-    # Bash(sem diff:*) space-split would shear mid-entry; must use commas.
+    # Bash(git diff:*) space-split would shear mid-entry; must use commas.
     expr = tryValidate {
       dirName = "x";
-      parsed = fm.parse "---\nname: x\ndescription: y\nallowed-tools: Bash(sem diff:*) Bash(sem impact:*)\n---\nbody";
+      parsed = fm.parse "---\nname: x\ndescription: y\nallowed-tools: Bash(git diff:*) Bash(git log:*)\n---\nbody";
     };
     expected = false;
   };
@@ -166,7 +166,7 @@ lib.debug.runTests {
         background: true
         initial-prompt: Start by reading the diff
         color: blue
-        skills: sem
+        skills: zmx
         ---
         body
       ''

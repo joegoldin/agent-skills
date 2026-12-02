@@ -31,10 +31,6 @@
   "Route the power traces on this KiCad PCB and run DRC.": [
     "kicad"
   ],
-  "Which functions does this diff change, and what calls them?": [
-    "pi-lens-lsp-navigation",
-    "sem"
-  ],
   "Edit this blog post so it doesn't read like it was written by an AI.": [
     "avoid-ai-writing",
     "prose-craft"

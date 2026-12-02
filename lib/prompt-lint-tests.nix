@@ -3,7 +3,7 @@ let
   pl = import ./prompt-lint.nix { inherit lib; };
   skillNames = [
     "brainstorming"
-    "sem"
+    "zmx"
     "writing-plans"
   ];
   hits = text: pl.lint { inherit skillNames text; };
@@ -29,8 +29,8 @@ lib.debug.runTests {
     expected = [ "writing-plans" ];
   };
   testHyphenNeighbourIsNotAFalsePositive = {
-    # "sem" is a skill; "semantic" and "sem-diff" are different tokens.
-    expr = rules "Prefer semantic naming; sem-diff output is fine.";
+    # "zmx" is a skill; "zmxd" and "zmx-session" are different tokens.
+    expr = rules "Start zmxd first; zmx-session output is fine.";
     expected = [ ];
   };
   testUnambiguousToolNameCaught = {

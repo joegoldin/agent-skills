@@ -21,7 +21,7 @@ let
     ---
     name: comma
     description: "Has: a colon"
-    allowed-tools: Bash(sem diff:*), Bash(sem impact:*)
+    allowed-tools: Bash(git diff:*), Bash(git log:*)
     ---
     body
   '';
@@ -29,7 +29,7 @@ let
     ---
     name: comma-trailing
     description: Trailing comma and quoted entries
-    allowed-tools: "Bash(sem diff:*)", Bash(b:*),
+    allowed-tools: "Bash(git diff:*)", Bash(b:*),
     ---
     body
   '';
@@ -76,14 +76,14 @@ lib.debug.runTests {
   testCommaSeparatedTools = {
     expr = fm.parseToolList (fm.parse commaSample) "allowed-tools";
     expected = [
-      "Bash(sem diff:*)"
-      "Bash(sem impact:*)"
+      "Bash(git diff:*)"
+      "Bash(git log:*)"
     ];
   };
   testCommaTrailingAndQuoted = {
     expr = fm.parseToolList (fm.parse commaTrailingAndQuotedSample) "allowed-tools";
     expected = [
-      "Bash(sem diff:*)"
+      "Bash(git diff:*)"
       "Bash(b:*)"
     ];
   };
