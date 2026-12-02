@@ -105,6 +105,7 @@ in
       # OSC 7501 reports status; the terminal owns alerts and focus policy.
       # Do not add a parallel desktop-notification extension here.
       foreignSkills.enable = true;
+      minimap.enable = lib.mkDefault true;
       custom.enable = true;
       messaging = {
         enable = true;
@@ -113,10 +114,10 @@ in
         inboundTrigger = lib.mkDefault "always";
         askTimeoutSeconds = 300;
       };
-      settings = {
+      settings = lib.mkBefore {
         # The OpenAI provider offers Sign in with ChatGPT.
         defaultProvider = "openai";
-        defaultModel = "gpt-6.2-astra";
+        defaultModel = "gpt-6.2-sol";
         # Ctrl+P cycles only these; /model still lists every provider. Exact
         # references, because a glob such as `openai/*` is also checked against
         # bare model IDs and so matches OpenRouter's `openai/gpt-…` models.
@@ -125,7 +126,14 @@ in
           "openai/gpt-6.2-sol"
           "openai/gpt-6-luna"
           "cerebras/qwen-3.8-27b"
+          "synthetic/hf:zai-org/GLM-5.3"
+          "synthetic/hf:zai-org/GLM-5.3-Flash"
+          "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"
+          "synthetic/hf:moonshotai/Kimi-K3.1-Pro"
+          "synthetic/hf:thinkingmachines/Inkling-2-Mini"
         ];
+        # Use the adapter for both shared .mcp.json and Pi's own MCP file.
+        extensions = [ "-builtin:mcp" ];
         defaultThinkingLevel = "medium";
         # Fullscreen owns the mouse, which is what lets a click on a tool card
         # expand or collapse just that card; regular mode leaves the mouse to

@@ -261,6 +261,10 @@
           prompt-pi = pkgs.writeText "agent-skills-pi-SYSTEM.md" piPromptText;
           avoid-ai-detect = avoidAiDetect;
           checklist-view = pkgs.callPackage ./packages/checklist-view { };
+          pi = import ./lib/pi-launcher.nix {
+            inherit pkgs lib;
+            piModule = self.homeManagerModules.pi;
+          };
           inherit
             claude-plugin
             antigravity-plugin
@@ -271,6 +275,16 @@
             figr
             re-shell
             ;
+        }
+      );
+
+      apps = forAllSystems (
+        { system, pkgs, ... }:
+        {
+          pi = {
+            type = "app";
+            program = pkgs.lib.getExe self.packages.${system}.pi;
+          };
         }
       );
 
@@ -920,6 +934,37 @@
                 touch $out
               '';
 
+          pi-launcher =
+            let
+              pi = lib.getExe self.packages.${system}.pi;
+            in
+            pkgs.runCommand "pi-launcher-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              export HOME="$TMPDIR/home"
+              unset PI_CODING_AGENT_DIR
+              profile="$HOME/.pi/agent"
+              mkdir -p "$profile"
+              printf '%s\n' '{"sentinel":true,"defaultModel":"old"}' > "$profile/settings.json"
+
+              ${pi} --version
+              test ! -e "$HOME/.pi/agent-skills"
+              jq -e '
+                .sentinel == true and .defaultModel == "gpt-6.2-sol" and .tuiMode == "fullscreen"
+                and (.extensions | index("-builtin:mcp") != null)
+                and (.packages | any(endswith("-agent-skills-pi-complete")))
+                and (.packages | any(endswith("-agent-skills-temporal-pi-complete")))
+              ' "$profile/settings.json"
+              jq -e '.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null' \
+                "$profile/keybindings.json"
+              jq -e '.permission.path["~/.pi/agent/auth.json"] == "deny"' \
+                "$profile/extensions/pi-permission-system/config.json"
+
+              export PI_CODING_AGENT_DIR="$HOME/custom-pi"
+              ${pi} --version
+              jq -e '.defaultModel == "gpt-6.2-sol"' "$PI_CODING_AGENT_DIR/settings.json"
+              cmp "$profile/keybindings.json" "$PI_CODING_AGENT_DIR/keybindings.json"
+              touch "$out"
+            '';
+
           pi-peer-wakeups =
             let
               profile = import ./tests/pi-peer-wakeups.nix {
@@ -1213,6 +1258,8 @@
               map (p: p.passthru.claudeHooks or { }) claudePlugins
             );
             programs.claude-nix.statusLine.enable = true;
+            # The default listing budget truncates this collection's skill descriptions.
+            programs.claude-nix.skills.skillListingBudgetFraction = lib.mkDefault 0.04;
             # Fall through to Sonnet if the primary model is unavailable.
             # Additive + rebuild-safe (unlike a declared `model`/`effortLevel`,
             # which would re-assert on every rebuild and clobber an in-session
@@ -1256,6 +1303,7 @@
             programs.antigravity-cli-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-plugin ] ++ antigravityPlugins
             );
+            programs.antigravity-cli-nix.settings = lib.mkBefore { notifications = true; };
           };
 
         codex =
@@ -1278,6 +1326,12 @@
             programs.codex-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.codex-plugin ] ++ codexPlugins
             );
+            programs.codex-nix.settings = lib.mkBefore {
+              approval_policy = "on-request";
+              sandbox_mode = "workspace-write";
+              model = "gpt-5.6-sol";
+              model_reasoning_effort = "xhigh";
+            };
           };
 
         pi =
@@ -1296,6 +1350,7 @@
               build.discoverPlugins ./plugins
             );
             piPackages = [ self.packages.${pkgs.stdenv.hostPlatform.system}.pi-plugin ] ++ piPlugins;
+            piExtensions = pi-nix.packages.${pkgs.stdenv.hostPlatform.system};
           in
           {
             imports = [
@@ -1325,29 +1380,15 @@
                 toString config.programs.pi.coding-agent.autoMode.package
               );
 
-            # The curated third-party set, enabled by default because each one
-            # restores something pi deliberately omits and this library's
-            # skills assume: code diagnostics and web
-            # search. Permissions come with auto mode, in pi-permissions.
-            # Background bash, structured questions, goal-driven looping and
-            # side questions come from pi-nix's
-            # first-party pi-custom, enabled through its own option. MCP is no
-            # longer on the list: pi has connected servers natively since
-            # 0.99.0. pi-nix packages them; the choice of which to run is an
-            # opinion, and this is the opinion layer, so it lives here rather
-            # than there.
-            #
-            # mkDefault, so a host can replace the list wholesale without
-            # fighting a priority. The first-party extensions (auto-mode,
-            # notify, statusline, intercom, pi-custom) are not listed: each
-            # arrives from its own option in pi-nix, and naming them here would
-            # enable them behind that option's back.
+            # Hosts can replace this list. Features with dedicated pi-nix
+            # options (auto mode, statusline, intercom, pi-custom) are enabled
+            # by the profile instead.
             programs.pi.coding-agent.extensionPackages = lib.mkDefault [
               # Diagnostics only: left on, its formatter and autofixer
               # rewrite files the agent just wrote, outside the agent's view.
               (
                 let
-                  lens = pi-nix.packages.${pkgs.stdenv.hostPlatform.system}.ext-pi-lens;
+                  lens = piExtensions.ext-pi-lens;
                 in
                 lens
                 // {
@@ -1364,7 +1405,7 @@
               # errors rather than falling back to Exa or another service.
               (
                 let
-                  webAccess = pi-nix.packages.${pkgs.stdenv.hostPlatform.system}.ext-pi-web-access;
+                  webAccess = piExtensions.ext-pi-web-access;
                 in
                 webAccess
                 // {
@@ -1373,6 +1414,8 @@
                   };
                 }
               )
+              piExtensions.ext-pi-mcp-adapter
+              piExtensions.ext-aliou-pi-synthetic
             ];
           };
 
