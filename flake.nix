@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    llm-agents.url = "github:numtide/llm-agents.nix";
     claude-nix = {
       url = "github:joegoldin/claude-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -60,6 +61,7 @@
     {
       self,
       nixpkgs,
+      llm-agents,
       claude-nix,
       antigravity-cli-nix,
       codex-nix,
@@ -108,6 +110,18 @@
         { pkgs, ... }:
         let
           lib = pkgs.lib;
+          mkLauncher =
+            module: args:
+            import ./lib/agent-launcher.nix (
+              {
+                inherit pkgs lib;
+                modules = [
+                  self.homeManagerModules.agent-skills
+                  self.homeManagerModules.${module}
+                ];
+              }
+              // args
+            );
           claudeLib = import "${claude-nix}/lib" { inherit pkgs; };
           agyLib = import "${antigravity-cli-nix}/lib" { inherit pkgs lib; };
           codexLib = import "${codex-nix}/lib" { inherit pkgs lib; };
@@ -261,6 +275,41 @@
           prompt-pi = pkgs.writeText "agent-skills-pi-SYSTEM.md" piPromptText;
           avoid-ai-detect = avoidAiDetect;
           checklist-view = pkgs.callPackage ./packages/checklist-view { };
+          claude = mkLauncher "claude" {
+            command = "claude";
+            program = "claude-nix";
+            activation = "claudeSettingsCopy";
+            agentDirectory = ".claude";
+            statePrelude = ''agent_dir="''${CLAUDE_CONFIG_DIR:-$HOME/.claude}"'';
+          };
+          agy = mkLauncher "antigravity" {
+            command = "agy";
+            program = "antigravity-cli-nix";
+            activation = "copyAntigravityCliConfig";
+            agentDirectory = ".gemini/antigravity-cli";
+            statePrelude = ''agent_dir="$HOME/.gemini/antigravity-cli"'';
+          };
+          codex = mkLauncher "codex" {
+            command = "codex";
+            program = "codex-nix";
+            activation = "copyCodexNixConfig";
+            agentDirectory = ".codex";
+            statePrelude = ''agent_dir="''${CODEX_HOME:-$HOME/.codex}"'';
+            # The Home Manager fragment renders absolute agent role paths at
+            # eval time. Resolve only generated paths against the caller's state.
+            afterActivation = marker: ''
+              tmpFile=$(mktemp "$agent_dir/config.toml.XXXXXX")
+              ${lib.getExe pkgs.yj} -tj < "$agent_dir/config.toml" \
+                | ${lib.getExe pkgs.jq} --arg prefix '${marker}/.codex/' --arg root "$agent_dir/" '
+                    if .agents then .agents |= map_values(
+                      if type == "object" and ((.config_file // "") | startswith($prefix))
+                      then .config_file |= ($root + ltrimstr($prefix)) else . end
+                    ) else . end
+                  ' \
+                | ${lib.getExe pkgs.yj} -jt > "$tmpFile"
+              mv "$tmpFile" "$agent_dir/config.toml"
+            '';
+          };
           pi = import ./lib/pi-launcher.nix {
             inherit pkgs lib;
             piModule = self.homeManagerModules.pi;
@@ -280,12 +329,10 @@
 
       apps = forAllSystems (
         { system, pkgs, ... }:
-        {
-          pi = {
-            type = "app";
-            program = pkgs.lib.getExe self.packages.${system}.pi;
-          };
-        }
+        pkgs.lib.genAttrs [ "pi" "claude" "agy" "codex" ] (name: {
+          type = "app";
+          program = pkgs.lib.getExe self.packages.${system}.${name};
+        })
       );
 
       # ── re-shell reverse-engineering devShell ──
@@ -934,6 +981,35 @@
                 touch $out
               '';
 
+          agent-launchers =
+            pkgs.runCommand "agent-launchers-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.jq
+                  pkgs.yj
+                ];
+              }
+              ''
+                export HOME="$TMPDIR/home with spaces"
+                mkdir -p "$HOME"
+                for pass in 1 2; do
+                  ${lib.getExe self.packages.${system}.claude} --version
+                  ${lib.getExe self.packages.${system}.agy} --version
+                  ${lib.getExe self.packages.${system}.codex} --version
+                done
+                jq -e '.skillListingBudgetFraction == 0.04' "$HOME/.claude/settings.json"
+                jq -e '.notifications' "$HOME/.gemini/antigravity-cli/settings.json"
+                yj -tj < "$HOME/.codex/config.toml" | jq -e --arg home "$HOME" '
+                  .model == "gpt-5.6-sol" and .sandbox_mode == "workspace-write"
+                  and (.agents["nix-analyzer"].config_file == ($home + "/.codex/agents/nix-analyzer.toml"))
+                '
+                test -s "$HOME/.codex/agents/nix-analyzer.toml"
+                test -s "$HOME/.agents/skills/prose-craft/SKILL.md"
+                test -s "$HOME/.claude/CLAUDE.md"
+                test -s "$HOME/.gemini/config/rules/agent-skills-shared.md"
+                touch "$out"
+              '';
+
           pi-launcher =
             let
               pi = lib.getExe self.packages.${system}.pi;
@@ -1250,6 +1326,9 @@
           in
           {
             imports = [ "${claude-nix}/modules/home-manager.nix" ];
+            programs.claude-nix.package =
+              lib.mkDefault
+                llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
             programs.claude-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.claude-plugin ] ++ claudePlugins
             );
@@ -1300,6 +1379,9 @@
           in
           {
             imports = [ "${antigravity-cli-nix}/modules/home-manager.nix" ];
+            programs.antigravity-cli-nix.package =
+              lib.mkDefault
+                llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
             programs.antigravity-cli-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-plugin ] ++ antigravityPlugins
             );
@@ -1323,6 +1405,9 @@
           in
           {
             imports = [ "${codex-nix}/modules/home-manager.nix" ];
+            programs.codex-nix.package =
+              lib.mkDefault
+                llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex;
             programs.codex-nix.plugins = lib.mkBefore (
               [ self.packages.${pkgs.stdenv.hostPlatform.system}.codex-plugin ] ++ codexPlugins
             );

@@ -5,79 +5,51 @@ CLI, Codex, and Pi without teaching each one how I work. The same instructions
 for handling a GitHub review thread, keeping a checklist in Rex, or editing a
 paragraph are packaged in each agent's format.
 
-## Run my Pi setup
+## Run my agent setup
 
-From the project you want to work in, run:
+From the project you want to work in, run one of these commands:
 
 ```fish
 nix run github:joegoldin/agent-skills#pi
+nix run github:joegoldin/agent-skills#claude
+nix run github:joegoldin/agent-skills#agy
+nix run github:joegoldin/agent-skills#codex
 ```
 
 You need Nix with `nix-command` and `flakes` enabled, but not Home Manager.
-This runs the same shared Pi profile as the Home Manager module: the prompt,
-skills, extensions, model defaults, fullscreen UI, and auto mode. It uses Pi's
-normal `~/.pi/agent` directory, so you keep your existing logins and sessions.
-The profile's settings take precedence for keys it manages. If you're new to
-Pi, use `/login` to sign in. My machine's voice setup, credentials, and
-host-specific rules stay in dotfiles.
+The launchers use the shared profiles below: Pi, Claude Code, Antigravity CLI,
+and Codex keep their usual config directories, logins, and sessions. Profile
+settings win for keys they manage. Sign in through the agent if you haven't
+used it before. In Pi, use `/login`.
 
-## Run the base CLIs
-
-Use these commands if you just want the binaries without this repo's profiles.
-For the configured Claude Code, Antigravity CLI, or Codex setup, use [Home
-Manager](#install-the-skills-with-home-manager).
+To put all four launchers on `PATH` for one shell:
 
 ```fish
-# Claude Code
-nix run --accept-flake-config github:numtide/llm-agents.nix#claude-code
-
-# Antigravity CLI
-nix run --accept-flake-config github:numtide/llm-agents.nix#antigravity-cli
-
-# Codex
-nix run --accept-flake-config github:numtide/llm-agents.nix#codex
-
-# Pi (Bun build, also used by the Home Manager profile)
-nix run --accept-flake-config github:joegoldin/pi-nix#coding-agent-bun
+nix shell \
+  github:joegoldin/agent-skills#pi \
+  github:joegoldin/agent-skills#claude \
+  github:joegoldin/agent-skills#agy \
+  github:joegoldin/agent-skills#codex
 ```
 
-`--accept-flake-config` accepts the flake's Nix settings, including any binary
-caches it declares. Omit it if you want Nix to ask first. To pass CLI arguments,
-put them after `--`, for example `-- --version`.
-
-To put all four on `PATH` in a temporary shell:
-
-```fish
-nix shell --accept-flake-config \
-  github:numtide/llm-agents.nix#claude-code \
-  github:numtide/llm-agents.nix#antigravity-cli \
-  github:numtide/llm-agents.nix#codex \
-  github:joegoldin/pi-nix#coding-agent-bun
-```
-
-Run `claude`, `agy`, `codex`, or `pi` in that shell. These commands use the
-agents' usual local configuration. They don't install this repository's skill
-bundles or apply its settings. The default `agent-skills` output is still a
-Claude plugin directory; use `#pi` explicitly for the configured launcher.
+Run `pi`, `claude`, `agy`, or `codex` in that shell. To pass arguments through
+`nix run`, put them after `--`, for example `-- --version`. My machine's voice
+setup, credentials, and host-specific rules stay in dotfiles.
 
 ## Install the skills with Home Manager
 
-Add these inputs to your flake and pass `inputs` to your Home Manager modules
+Add this input to your flake and pass `inputs` to your Home Manager modules
 via `extraSpecialArgs = { inherit inputs; };`:
 
 ```nix
 inputs.agent-skills.url = "github:joegoldin/agent-skills";
-inputs.llm-agents.url = "github:numtide/llm-agents.nix";
 ```
 
 This module configures all four agents. For one agent, keep its import and
-matching `programs` block. Keep `agent-skills` for the shared configuration.
+matching `programs` option. Keep `agent-skills` for the shared configuration.
 
 ```nix
-{ inputs, pkgs, ... }:
-let
-  agents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-in
+{ inputs, ... }:
 {
   imports = with inputs.agent-skills.homeManagerModules; [
     agent-skills
@@ -88,18 +60,9 @@ in
   ];
 
   programs = {
-    claude-nix = {
-      enable = true;
-      package = agents.claude-code;
-    };
-    antigravity-cli-nix = {
-      enable = true;
-      package = agents.antigravity-cli;
-    };
-    codex-nix = {
-      enable = true;
-      package = agents.codex;
-    };
+    claude-nix.enable = true;
+    antigravity-cli-nix.enable = true;
+    codex-nix.enable = true;
     pi.coding-agent.enable = true;
   };
 }
