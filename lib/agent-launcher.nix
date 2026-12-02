@@ -8,6 +8,7 @@
   agentDirectory,
   statePrelude,
   afterActivation ? (_: ""),
+  toolPackages ? [ ],
 }:
 let
   # Render only the agent module's own files and activation fragment. Never
@@ -106,6 +107,8 @@ pkgs.writeShellApplication {
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList linkFile files)}
     ${activationText}
     ${afterActivation homeMarker}
+    # Skill commands must resolve from the agent's shell tool.
+    export PATH=${lib.makeBinPath toolPackages}''${PATH:+:$PATH}
     exec ${executable} "$@"
   '';
 }

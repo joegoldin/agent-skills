@@ -119,6 +119,7 @@
                   self.homeManagerModules.agent-skills
                   self.homeManagerModules.${module}
                 ];
+                toolPackages = skillTools;
               }
               // args
             );
@@ -138,6 +139,8 @@
           };
 
           skills = build.discoverSkills ./skills;
+          # Commands the skills tell agents to run (re-shell, figr, pxd, ...).
+          skillTools = build.skillPackagesOf skills;
 
           promptLib = import ./lib/prompt.nix { inherit lib; };
           sharedPromptText = promptLib.mkPrompt { layers = [ ./prompt/shared ]; };
@@ -313,6 +316,7 @@
           pi = import ./lib/pi-launcher.nix {
             inherit pkgs lib;
             piModule = self.homeManagerModules.pi;
+            toolPackages = skillTools;
           };
           inherit
             claude-plugin
@@ -1512,9 +1516,20 @@
             pkgs,
             ...
           }:
+          let
+            build = import ./lib/default.nix {
+              inherit pkgs lib;
+              claudeLib = import "${claude-nix}/lib" { inherit pkgs; };
+            };
+          in
           {
             # Pi and another runtime can both import this function module.
             key = "${self}/homeManagerModules/agent-skills";
+            # Skill commands (re-shell, figr, pxd, ...) on the login shell's
+            # PATH, which Pi, Codex, Antigravity and a person at a terminal
+            # all use. After the agent's own package: the launchers take the
+            # first entry as the agent executable.
+            home.packages = lib.mkAfter (build.skillPackagesOf (build.discoverSkills ./skills));
             imports = [
               ./modules/agent-skills.nix
               ./modules/auto-mode-policy.nix

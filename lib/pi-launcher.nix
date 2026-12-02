@@ -2,6 +2,7 @@
   pkgs,
   lib,
   piModule,
+  toolPackages ? [ ],
 }:
 let
   # Evaluate the same Pi module as an installed profile, without activating home files.
@@ -42,6 +43,8 @@ pkgs.writeShellApplication {
     if [[ ! -e "$agent_dir/keybindings.json" && ! -L "$agent_dir/keybindings.json" ]]; then
       install -m 0600 ${keybindings} "$agent_dir/keybindings.json"
     fi
+    # Pi runs skill commands through its shell, which sees only this PATH.
+    export PATH=${lib.makeBinPath toolPackages}''${PATH:+:$PATH}
     exec ${lib.getExe profile.programs.pi.coding-agent.installedPackage} "$@"
   '';
 }

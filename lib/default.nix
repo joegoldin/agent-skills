@@ -781,6 +781,7 @@ in
 {
   inherit
     discoverSkills
+    skillPackagesOf
     buildWebBundle
     buildPlugin
     evalSidecar

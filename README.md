@@ -71,7 +71,8 @@ matching `programs` option. Keep `agent-skills` for the shared configuration.
 Rebuild your Home Manager configuration, then launch the agents by name. This
 flake supports x86-64 and ARM64 Linux and Apple Silicon macOS.
 
-The shared module manages `~/.agents/skills` and translates
+The shared module manages `~/.agents/skills`, puts the commands skills rely on
+(such as `re-shell`, `figr` and `pxd`) on your PATH, and translates
 `programs.agent-skills.mcpServers` into each configured agent's format. It also
 applies the shared working rules: Claude Code, Antigravity, and Codex keep their
 built-in prompts, while Pi gets a full replacement prompt. It also sets the
