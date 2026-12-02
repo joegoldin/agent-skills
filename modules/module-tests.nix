@@ -113,6 +113,11 @@ let
 
   withPi = evalWith [ piStub ];
   withoutPi = evalWith [ claudeStub ];
+  # The shared policy adds to a consumer's own rules rather than replacing them.
+  withPolicy = evalWith [
+    claudeStub
+    ../modules/auto-mode-policy.nix
+  ];
 
   piMcp = builtins.fromJSON withPi.home.file.".pi/agent/mcp.json".text;
   promptLib = import ../lib/prompt.nix { inherit lib; };
@@ -142,6 +147,15 @@ lib.debug.runTests {
   testAutoModeFansOutToClaude = {
     expr = withoutPi.programs.claude-nix.autoMode.allow;
     expected = [ "read files" ];
+  };
+  testAutoModePolicyKeepsConsumerRules = {
+    expr = builtins.elem "read files" withPolicy.programs.claude-nix.autoMode.allow;
+    expected = true;
+  };
+  # The policy's three hard denies plus the declaration's one.
+  testAutoModePolicyHardDeny = {
+    expr = builtins.length withPolicy.programs.claude-nix.autoMode.hard_deny;
+    expected = 4;
   };
   # Phase 5's pi arm, now checked against a stub that spells systemPrompt the
   # way pi-nix does. Before this file existed no test declared programs.pi at

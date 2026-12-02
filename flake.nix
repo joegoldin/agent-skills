@@ -1513,7 +1513,10 @@
           {
             # Pi and another runtime can both import this function module.
             key = "${self}/homeManagerModules/agent-skills";
-            imports = [ ./modules/agent-skills.nix ];
+            imports = [
+              ./modules/agent-skills.nix
+              ./modules/auto-mode-policy.nix
+            ];
             programs.agent-skills.enable = lib.mkDefault true;
             programs.agent-skills.plugins = lib.mkBefore [
               self.packages.${pkgs.stdenv.hostPlatform.system}.claude-plugin
