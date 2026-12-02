@@ -44,20 +44,12 @@ in
         enable = true;
         classifierModel = "openai/gpt-6-luna";
         allowInsideWorkingDirectory = true;
-        deniedPaths = [
-          "~/.ssh/*"
-          "/run/agenix/*"
-          "~/.aws/*"
-          "~/.config/op/*"
-          "~/.pi/agent/auth.json"
-          "~/.claude/.credentials.json"
-          "*.env"
-          # "*.env" stops at the extension, so .env.local and friends need their own.
-          "*.env.*"
-        ];
+        # No deniedPaths: they deny outright, and nothing the user says can
+        # clear them. Credential reads are a soft deny in the shared policy,
+        # and the asks below put the riskiest ones in front of the user.
         # The shared classifier policy covers persistence-related writes.
         protectedPaths = [ ];
-        permissions.deny = [
+        permissions.ask = [
           "bash(*/.ssh/id_*)"
           "bash(*/agent/auth.json*)"
           "bash(*/.credentials.json*)"
@@ -73,8 +65,8 @@ in
         };
         # Let the classifier answer `external_directory` asks (a write to /tmp,
         # a read in a sibling repo) instead of prompting for every one. `path`
-        # stays excluded: it is the gate the agenix and auth.json denies below
-        # sit on, and a link may never turn it into an allow.
+        # stays excluded: the agenix and auth.json asks below go to the user,
+        # never to the classifier, and a link may never turn one into an allow.
         permissionSystem.delegationExcludedSurfaces = [ "path" ];
         permissionSystem.settings = {
           debugLog = false;
@@ -95,9 +87,9 @@ in
               "/nix/store/*" = "allow";
             };
             path = {
-              "/run/agenix/*" = "deny";
-              "/proc/*/environ" = "deny";
-              "${config.home.homeDirectory}/.pi/agent/auth.json" = "deny";
+              "/run/agenix/*" = "ask";
+              "/proc/*/environ" = "ask";
+              "${config.home.homeDirectory}/.pi/agent/auth.json" = "ask";
             };
           };
         };

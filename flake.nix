@@ -1034,7 +1034,7 @@
               ' "$profile/settings.json"
               jq -e '.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null' \
                 "$profile/keybindings.json"
-              jq -e '.permission.path["~/.pi/agent/auth.json"] == "deny"' \
+              jq -e '.permission.path["~/.pi/agent/auth.json"] == "ask"' \
                 "$profile/extensions/pi-permission-system/config.json"
 
               export PI_CODING_AGENT_DIR="$HOME/custom-pi"
