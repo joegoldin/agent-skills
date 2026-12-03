@@ -46,6 +46,12 @@ For an assigned task, optionally append `<!-- pi-owner: id=FULL_INTERCOM_ID name
 
 Keep coordination in Intercom and refer to task IDs. Put a lasting caveat beneath its task. When a decision spans tasks, append `## Handoff notes` with one Markdown bullet per decision; it starts folded. Omit empty sections and chat transcripts.
 
+## Finish a checklist in Pi
+
+Before publishing a Result, check whether a pending build or test can change what you mark `[x]` or claim is verified. For those jobs in the current interactive request, finish any independent work first, then call `work_result_wait` with their task IDs. Yield without a final reply. When Pi wakes you, use the outcomes to update the checklist and write one Result. For example, if the picker works but the same checklist still needs a system build, wait for the build rather than publishing “build still running” as the Result.
+
+Leave unrelated jobs and detached services out of the checkpoint. In `/goal` mode use the goal workflow instead. If Pi releases the wait because the user chose **Show result now** or the deadline expired, give an interim report and name the rows still awaiting evidence.
+
 ## Show the live checklist in Rex
 
 In Pi, `/todos` opens a checklist from the current worktree beside your pane
