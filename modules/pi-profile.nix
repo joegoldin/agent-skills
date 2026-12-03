@@ -140,6 +140,10 @@ in
     };
 
     home.file.".pi/agent/keybindings.json".text = builtins.toJSON {
+      "tui.altScreen.previousPrompt" = "ctrl+up";
+      "tui.altScreen.nextPrompt" = "ctrl+down";
+      "tui.altScreen.lastUserPrompt" = "ctrl+shift+up";
+      "tui.altScreen.bottom" = "ctrl+shift+down";
       "tui.editor.deleteWordBackward" = [
         "ctrl+w"
         "alt+backspace"

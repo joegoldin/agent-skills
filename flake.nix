@@ -1036,8 +1036,13 @@
                 and (.packages | any(endswith("-agent-skills-pi-complete")))
                 and (.packages | any(endswith("-agent-skills-temporal-pi-complete")))
               ' "$profile/settings.json"
-              jq -e '.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null' \
-                "$profile/keybindings.json"
+              jq -e '
+                (.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null)
+                and .["tui.altScreen.previousPrompt"] == "ctrl+up"
+                and .["tui.altScreen.nextPrompt"] == "ctrl+down"
+                and .["tui.altScreen.lastUserPrompt"] == "ctrl+shift+up"
+                and .["tui.altScreen.bottom"] == "ctrl+shift+down"
+              ' "$profile/keybindings.json"
               jq -e '.permission.path["~/.pi/agent/auth.json"] == "ask"' \
                 "$profile/extensions/pi-permission-system/config.json"
 
