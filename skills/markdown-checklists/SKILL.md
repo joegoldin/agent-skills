@@ -55,10 +55,16 @@ Leave unrelated jobs and detached services out of the checkpoint. In `/goal` mod
 ## Show the live checklist in Rex
 
 In Pi, `/todos` opens a checklist from the current worktree beside your pane
-without moving focus. If there are several checklists, pick one from the list
-(newest first). Outside Rex, the command shows the selected file's path.
+without moving focus. With several checklists, the picker shows headings and
+progress. It preselects the live preview from this pane when available, then
+the last checklist opened in this conversation, then the newest file. Outside
+Rex, the command shows the selected file's path.
 
-When you create or resume a checklist in Rex, preview it unless the user opts out. Run `checklist-open /absolute/path/to/checklist.md` from the calling pane (or use the `checklist-open` beside `PI_CHECKLIST_VIEWER`). It verifies the pane, reuses the same checklist, floats short lists over the caller without taking focus, and docks long lists or multiple checklists in the same window.
+Quitting Pi closes its checklist previews. Resuming the conversation reopens
+only the checklists that were still open, using the current pane for placement.
+A preview with a foreground editor is left open to protect unsaved edits.
+
+When you create or resume a checklist in Rex, preview it unless the user opts out. Run `checklist-open /absolute/path/to/checklist.md` from the calling pane (or use the `checklist-open` beside `PI_CHECKLIST_VIEWER`). The preview floats at the top right of that pane, even for long lists. If the pane is too small for a float, the preview takes the smaller side of a split. Neither placement takes focus or moves other previews.
 
 Save the returned viewer block ID and capture it once to check rendering. Reusing the same file needs no new pane. If a new file *replaces* the checklist for this task, open and verify the new preview first. Then inspect the recorded old pane and quit it with Ctrl-X only if it is still this task’s old viewer in preview mode. Leave it alone if it is editing, has an unsaved draft, belongs to another task, or its identity is uncertain. Never close panes just because a checklist is old or complete.
 

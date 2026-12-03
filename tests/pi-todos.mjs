@@ -8,27 +8,44 @@ const { default: todos } = await import(pathToFileURL(process.argv[2]).href);
 const cwd = mkdtempSync(join(tmpdir(), "pi-todos-"));
 const root = join(cwd, ".pi/todo");
 const block = "block:01a21059-3f19-7c0c-a37e-881042bcb88a";
-const session = "session:01a1ea8f-c8d0-7dcd-aacc-70b239b5d803";
 const viewer = join(cwd, "viewer");
+const older = join(root, "older checklist", "checklist.md");
+let entries = [];
 const calls = [];
 const notices = [];
+const hooks = new Map();
+let closed = [];
 let command;
-let reportedBlock = block;
-let selected;
+let active = [];
+let selectedIndex;
+let session = "test-conversation";
+const context = { cwd, mode: "tui", sessionManager: {
+  getSessionId: () => session,
+  getEntries: () => entries,
+  getBranch: () => entries,
+} };
 let choices;
 let splitCode = 0;
 todos({
   registerCommand(name, value) { assert.equal(name, "todos"); command = value; },
+  on(name, hook) { hooks.set(name, hook); },
+  appendEntry(customType, data) { entries.push({ type: "custom", customType, data }); },
   async exec(program, args, options) {
+    if (args[0] === "--active") return { code: 0, stdout: JSON.stringify(active) };
     calls.push({ program, args, options });
-    return args.includes("whoami")
-      ? { code: 0, stdout: JSON.stringify({ block_id: reportedBlock, session_id: session }) }
-      : { code: splitCode, stderr: "split error" };
+    if (args[0] === "--closed") return { code: splitCode, stdout: JSON.stringify(closed.splice(0)) };
+    if (args[0] === "--close-owned") {
+      assert.equal(process.env.PI_CHECKLIST_SESSION, session);
+      assert.deepEqual(entries.at(-1), { type: "custom", customType: "checklist-preview-restore", data: { session, paths: active } });
+      active = [];
+      return { code: 0, stdout: "[]" };
+    }
+    return { code: splitCode, stderr: "split error" };
   },
 });
-const run = (args = "") => command.handler(args, { cwd, ui: {
+const run = (args = "") => command.handler(args, { cwd, sessionManager: { getBranch: () => entries }, ui: {
   notify: (message, type) => notices.push([message, type]),
-  select: (_, items) => { choices = items; return selected; },
+  select: (_, items) => { choices = items; return items[selectedIndex]; },
 } });
 try {
   process.env.REX_BLOCK = block;
@@ -42,19 +59,42 @@ try {
     const dir = join(root, name);
     mkdirSync(dir, { recursive: true });
     const file = join(dir, "checklist.md");
-    writeFileSync(file, "# Todo\n- [ ] Test\n");
+    writeFileSync(file, name.startsWith("older")
+      ? "# Gram integration\n- [x] Original task\n# Cursor placement\n- [x] Reproduce\n- [/] Test\n- [ ] Finish\n```md\n# Not a section\n- [ ] Example\n```\n"
+      : "# Desktop rollout\n- [X] Test\n");
     utimesSync(file, time, time);
   }
   symlinkSync(join(root, "older checklist"), join(root, "ignored"));
   await run();
-  assert.deepEqual(choices, [".pi/todo/newer checklist/checklist.md", ".pi/todo/older checklist/checklist.md"]);
+  const olderLabel = "Gram integration › Cursor placement · 1/3 done · 1 in progress";
+  assert.deepEqual(choices, ["Desktop rollout · Done 1/1", olderLabel]);
   assert.equal(calls.length, 0, "cancelling selection must not open a pane");
+  assert.deepEqual(entries, []);
 
-  selected = choices[1];
+  active = [older];
+  await run();
+  assert.equal(choices[0], `Open here · ${olderLabel}`, "an existing float is the default before the first /todos selection");
+  active = [];
+  selectedIndex = 1;
   await run();
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0], {program: join(cwd, "checklist-open"), args: [join(cwd,selected)],options:{cwd,timeout:30000}});
+  assert.deepEqual(calls[0], {program: join(cwd, "checklist-open"), args: [older],options:{cwd,timeout:30000}});
   assert.equal(notices.length, 0);
+  assert.deepEqual(entries, [{ type: "custom", customType: "checklist-recent", data: older }]);
+
+  selectedIndex = undefined;
+  await run();
+  assert.equal(choices[0], `Last used here · ${olderLabel}`);
+  active = [join(root, "newer checklist", "checklist.md")];
+  await run();
+  assert.equal(choices[0], "Open here · Desktop rollout · Done 1/1", "a live preview takes priority over a closed checklist");
+  active = [];
+  const previousConversation = entries;
+  entries = [];
+  await run();
+  assert.equal(choices[0], "Desktop rollout · Done 1/1", "a different conversation does not inherit the last choice");
+  entries = previousConversation;
+  selectedIndex = 0;
 
   await run("back");
   assert.deepEqual(calls.at(-1), {program: join(cwd, "checklist-visit"), args: ["back"], options:{cwd,timeout:10000}});
@@ -62,8 +102,25 @@ try {
   await run();
   assert.deepEqual(notices.pop(), ["Could not open checklist: split error", "error"]);
 
+  const beforeStart = hooks.get("before_agent_start");
+  const toolResult = hooks.get("tool_result");
+  const content = [{ type: "text", text: "original" }];
+  splitCode = 0;
+  closed.push(older);
+  const notice = (await beforeStart({}, { cwd })).message;
+  assert.equal(notice.customType, "checklist-preview-closed");
+  assert.match(notice.content, /Checklist preview closed in Rex/);
+  assert.ok(notice.content.includes(older));
+  assert.equal(await beforeStart({}, { cwd }), undefined, "no repeated notification");
+  closed.push(older);
+  const result = await toolResult({ content }, { cwd });
+  assert.deepEqual(result.content, [...content, { type: "text", text: notice.content }]);
+  splitCode = 1;
+  assert.equal(await toolResult({ content }, { cwd }), undefined, "Rex failure is not a closure");
+
   delete process.env.REX_BLOCK;
   calls.length = 0;
+  assert.equal(await beforeStart({}, { cwd }), undefined);
   await run();
   assert.equal(calls.length, 0);
   assert.match(notices.pop()[0], /Outside Rex/);
@@ -73,7 +130,35 @@ try {
   await run();
   assert.equal(calls.length, 0);
   assert.match(notices.pop()[0], /viewer unavailable/);
+
+  process.env.PI_CHECKLIST_VIEWER = viewer;
+  const started = hooks.get("session_start");
+  const shutdown = hooks.get("session_shutdown");
+  await started({ reason: "startup" }, context);
+  assert.equal(process.env.PI_CHECKLIST_SESSION, session);
+  assert.equal(calls.length, 0, "a new conversation does not open a preview");
+  const newer = join(root, "newer checklist", "checklist.md");
+  active = [older, newer];
+  await shutdown({ reason: "reload" }, context);
+  assert.equal(calls.length, 0, "reload does not close live previews");
+  await shutdown({ reason: "quit" }, context);
+  assert.deepEqual(calls.splice(0).map(call => call.args), [["--close-owned"]]);
+  assert.equal(process.env.PI_CHECKLIST_SESSION, undefined);
+  const saved = entries.at(-1);
+  saved.data.paths.push(join(cwd, "outside.md"), join(root, "ignored", "checklist.md"));
+
+  session = "different-conversation";
+  await started({ reason: "startup" }, context);
+  assert.equal(calls.length, 0, "a fork cannot inherit another conversation's previews");
+  session = "test-conversation";
+  await started({ reason: "startup" }, context);
+  assert.deepEqual(calls.splice(0).map(call => call.args), [[newer], [older]], "CLI resume restores only existing worktree checklists, newest on top");
+  await shutdown({ reason: "quit" }, context);
+  assert.deepEqual(entries.at(-1).data.paths, [], "manually closed previews are not restored");
+  await started({ reason: "resume" }, context);
+  assert.equal(calls.length, 0);
 } finally {
+  delete process.env.PI_CHECKLIST_SESSION;
   rmSync(cwd, { force: true, recursive: true });
 }
 console.log("PASS: /todos discovers, selects and safely opens worktree checklists");

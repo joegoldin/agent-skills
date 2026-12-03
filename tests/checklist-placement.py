@@ -1,24 +1,115 @@
 #!/usr/bin/env python3
 """Check placement decisions without changing a user's Rex layout."""
-from pathlib import Path
 import importlib.util
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 
-spec = importlib.util.spec_from_file_location('opener', sys.argv[1]); opener = importlib.util.module_from_spec(spec); spec.loader.exec_module(opener)
-assert opener.float_bounds([0,.2,.5,.6],70,40,['one'])[0]<.5
-assert abs(opener.float_bounds([0,0,1,1],150,45,['short'])[2]-1/3)<0.001
-assert opener.float_bounds([0,0,1,1],150,45,['# Archive']+['- [x] old']*100+['# Today','- [ ] new'])
-assert not opener.float_bounds([0,0,1,1],70,40,['long '*400])
+spec = importlib.util.spec_from_file_location('opener', sys.argv[1])
+opener = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(opener)
+
+assert opener.float_bounds([0,.2,.5,.6],70,40,['one'])[0] < .5
+assert abs(opener.float_bounds([0,0,1,1],150,45,['short'])[2]-1/3) < 0.001
+long_bounds = opener.float_bounds([0,0,1,1],70,40,['long '*400])
+assert long_bounds and long_bounds[3] <= .5, 'long checklists scroll in a small float'
+assert not opener.float_bounds([0,0,1,1],35,40,['short'])
+assert not opener.float_bounds([0,0,1,1],120,13,['short'])
+assert opener.split_direction(35,40) == 'vertical'
+assert opener.split_direction(120,13) == 'horizontal'
+
 with tempfile.TemporaryDirectory() as tmp:
-    path=Path(tmp,'notes.md'); path.write_text('- [ ] one\n'); os.environ['REX_BLOCK']='block:caller'
-    caller={'block_id':'block:caller','label':'Pi'}
-    layers=[{'kind':'tiled','layout':{'block_id':'block:caller','rect':[0,0,1,1]},'blocks':[caller]}]; calls=[]
+    os.environ['XDG_RUNTIME_DIR'] = tmp
+    left, right = 'block:caller', 'block:other'
+    first, second = 'block:first', 'block:second'
+    path = Path(tmp,'notes.md')
+    path.write_text('- [ ] one\n')
+    p2 = Path(tmp,'more.md')
+    p2.write_text('second\n')
+    size = {'columns': 80, 'rows': 40}
+    callers = [{'block_id': name, 'label': 'Pi'} for name in [left, right]]
+    layers = [{'kind': 'tiled', 'blocks': callers, 'layout': {'split': {
+        'before': {'block_id': left, 'rect': [0,0,.5,1]},
+        'after': {'block_id': right, 'rect': [.5,0,.5,1]},
+    }}}]
+    calls = []
+    live = [left, right]
+    created = iter([first, second, 'block:fallback'])
+
     def rex(*args):
-        if args[0]=='whoami':return dict(block_id='block:caller',session_id='session:test',window_id='window:test')
-        if args[0]=='window':return {'layers':layers}
-        if args[0]=='block':return {'columns':120,'rows':40}
-        calls.append((args[-2],json.loads(args[-1])));return {'block_ids':['block:new']}
-    opener.rex=rex; opener.main(path);method,params=calls.pop();assert method=='session.new_layer' and not params['focus']; block=params['layout']['block']; block.update(block_id='block:preview');layers.append({'kind':'floating','layer_id':'layer:test','layout':{'block_id':'block:preview'},'blocks':[block]});assert opener.main(path)['reused'];calls.clear();p2=Path(tmp,'more.md');p2.write_text('second');opener.main(p2);assert [c[0] for c in calls]==['session.new_split','session.move_block'];assert calls[-1][1]['block_id']=='block:preview';calls.clear();layers.pop();path.write_text('line\n'*40);opener.main(path);assert calls[-1][0]=='session.new_split'
+        if args[0] == 'whoami':
+            return dict(block_id=os.environ['REX_BLOCK'], session_id='session:test', window_id='window:test')
+        if args[0] == 'window':
+            return {'layers': layers}
+        if args[0] == 'block':
+            return size
+        if args[-1] == 'session.list_blocks':
+            return {'blocks': [{'block_id': bid} for bid in live]}
+        method, params = args[-2], json.loads(args[-1])
+        calls.append((method, params))
+        if method in ('session.new_layer', 'session.new_split'):
+            return {'block_ids': [next(created)]}
+        return {}
+
+    opener.rex = rex
+    os.environ['REX_BLOCK'] = left
+    assert opener.main(path)['block_ids'] == [first]
+    method, params = calls.pop()
+    assert method == 'session.new_layer' and not params['focus']
+    x, _, w, _ = params['bounds']
+    assert 0 < x < x+w < .5
+    block = {**params['layout']['block'], 'block_id': first}
+    layers.append({'kind': 'floating', 'layer_id': 'layer:test', 'blocks': [block], 'layout': {'block_id': first}})
+    assert opener.main(path)['reused']
+    calls.clear()
+
+    os.environ['REX_BLOCK'] = right
+    assert opener.main(p2)['block_ids'] == [second]
+    [(method, params)] = calls
+    assert method == 'session.new_layer' and not params['focus']
+    x, _, w, _ = params['bounds']
+    assert .5 < x < x+w < 1
+    calls.clear()
+
+    size['rows'] = 11
+    assert opener.main(p2)['block_ids'] == ['block:fallback']
+    [(method, params)] = calls
+    assert method == 'session.new_split' and params['anchor_id'] == right and not params['focus']
+    assert params['direction'] == 'horizontal' and params['ratio'] > .5
+
+    live = []
+    assert opener.closed_previews() == [], 'an absent caller is not a successful liveness check'
+    live = [left, right, first, second, 'block:fallback']
+    assert opener.closed_previews() == []
+    assert opener.active_previews() == [str(p2.resolve())], 'live previews are caller-scoped and deduplicated'
+    live.remove(first)
+    assert opener.closed_previews() == [], 'another opener must not consume the first checklist closure'
+    os.environ['REX_BLOCK'] = left
+    assert opener.active_previews() == [], 'listing active previews does not consume closure notifications'
+    assert opener.closed_previews() == [str(path.resolve())]
+    assert opener.closed_previews() == [], 'report a closed pane only once'
+    os.environ['REX_BLOCK'] = right
+    live.remove(second)
+    assert opener.closed_previews() == [str(p2.resolve())]
+
+    os.environ['PI_CHECKLIST_SESSION'] = 'conversation-a'
+    opener.remember_preview({'block_ids': ['block:idle', 'block:editing']}, path, right)
+    os.environ['PI_CHECKLIST_SESSION'] = 'conversation-b'
+    opener.remember_preview({'block_ids': ['block:stranger']}, p2, right)
+    os.environ['PI_CHECKLIST_SESSION'] = 'conversation-a'
+    live += ['block:idle', 'block:editing', 'block:stranger']
+    assert opener.active_previews() == [str(path.resolve())]
+    def close_probe(*args):
+        if args[-1] == 'process':
+            return {'child': {'pid': 123}, 'foreground': {'pid': 123 if args[-2] == 'block:idle' else 456}}
+        return rex(*args)
+    opener.rex = close_probe
+    opener.rex_command = lambda *args: calls.append(args)
+    calls.clear()
+    assert opener.close_owned_previews() == ['block:editing']
+    assert calls == [('block', 'close', '-s', right, 'block:idle')]
+    assert opener.active_previews() == [str(path.resolve())], 'a preview under edit remains tracked'
+    os.environ['PI_CHECKLIST_SESSION'] = 'conversation-b'
+    assert opener.active_previews() == [str(p2.resolve())], 'another conversation keeps its preview'
