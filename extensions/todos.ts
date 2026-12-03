@@ -32,11 +32,11 @@ function checklistSummary(content: string, fallback: string): string {
       if (task === "/") active++;
     }
   }
-  const title = headers.length > 1 && headers[0] !== headers.at(-1)
-    ? `${headers[0]} › ${headers.at(-1)}` : (headers[0] ?? fallback);
-  let status = "No tasks";
-  if (total > 0) status = done === total ? `Done ${done}/${total}` : `${done}/${total} done`;
-  return `${title} · ${status}${active ? ` · ${active} in progress` : ""}`.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+  const title = headers.at(-1) ?? fallback;
+  const status = total > 0 ? `${done}/${total} done${active ? `, ${active} active` : ""}` : "No tasks";
+  // The picker clips from the right: keep the current section and its progress before its history.
+  const project = headers[0] && headers[0] !== title ? ` · ${headers[0]}` : "";
+  return `${title} · ${status}${project}`.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
 }
 
 async function checklists(cwd: string) {
@@ -73,9 +73,10 @@ async function checklistChoices(files: { path: string }[], active: string[], las
     if (handle) {
       try { text = await handle.readFile("utf8"); } finally { await handle.close(); }
     }
-    let prefix = path === last ? "Last used here · " : "";
-    if (ranks.has(path)) prefix = "Open here · ";
-    return { path, slug, label: prefix + checklistSummary(text, slug) };
+    let tag = "";
+    if (ranks.has(path)) tag = "[Open] ";
+    else if (path === last) tag = "[Recent] ";
+    return { path, slug, label: tag + checklistSummary(text, slug) };
   }));
   const counts = new Map<string, number>();
   for (const { label } of choices) counts.set(label, (counts.get(label) ?? 0) + 1);

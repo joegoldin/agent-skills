@@ -66,14 +66,14 @@ try {
   }
   symlinkSync(join(root, "older checklist"), join(root, "ignored"));
   await run();
-  const olderLabel = "Gram integration › Cursor placement · 1/3 done · 1 in progress";
-  assert.deepEqual(choices, ["Desktop rollout · Done 1/1", olderLabel]);
+  const olderLabel = "Cursor placement · 1/3 done, 1 active · Gram integration";
+  assert.deepEqual(choices, ["Desktop rollout · 1/1 done", olderLabel]);
   assert.equal(calls.length, 0, "cancelling selection must not open a pane");
   assert.deepEqual(entries, []);
 
   active = [older];
   await run();
-  assert.equal(choices[0], `Open here · ${olderLabel}`, "an existing float is the default before the first /todos selection");
+  assert.equal(choices[0], `[Open] ${olderLabel}`, "an existing float is the default before the first /todos selection");
   active = [];
   selectedIndex = 1;
   await run();
@@ -84,15 +84,15 @@ try {
 
   selectedIndex = undefined;
   await run();
-  assert.equal(choices[0], `Last used here · ${olderLabel}`);
+  assert.equal(choices[0], `[Recent] ${olderLabel}`);
   active = [join(root, "newer checklist", "checklist.md")];
   await run();
-  assert.equal(choices[0], "Open here · Desktop rollout · Done 1/1", "a live preview takes priority over a closed checklist");
+  assert.equal(choices[0], "[Open] Desktop rollout · 1/1 done", "a live preview takes priority over a closed checklist");
   active = [];
   const previousConversation = entries;
   entries = [];
   await run();
-  assert.equal(choices[0], "Desktop rollout · Done 1/1", "a different conversation does not inherit the last choice");
+  assert.equal(choices[0], "Desktop rollout · 1/1 done", "a different conversation does not inherit the last choice");
   entries = previousConversation;
   selectedIndex = 0;
 
