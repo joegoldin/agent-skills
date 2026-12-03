@@ -867,6 +867,39 @@
                 touch $out
               '';
 
+          rex-session-hooks =
+            let
+              packages = self.packages.${system};
+              codexHook = lib.findFirst (
+                entry: entry.hook.name == "agent-skills-session-start"
+              ) null packages.codex-plugin._codex.hooks;
+            in
+            pkgs.runCommand "rex-session-hooks" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              mkdir bin
+              cat >bin/rex <<'EOF'
+              #!${pkgs.runtimeShell}
+              [[ "$*" == "__internal session-start --agent $EXPECTED --feature-session-naming=false" ]] || exit 1
+              echo "$EXPECTED fixture"
+              EOF
+              chmod +x bin/rex
+              export PATH="$PWD/bin:$PATH" REX_BLOCK=block:00000000-0000-0000-0000-000000000001
+              unset REX_SESSION
+              export CLAUDE_PLUGIN_ROOT=${packages.claude-plugin}
+              for EXPECTED in claude codex antigravity; do
+                export EXPECTED
+                case "$EXPECTED" in
+                  claude) cmd=$(jq -r '.hooks.SessionStart[0].hooks[0].command' "$CLAUDE_PLUGIN_ROOT/hooks/hooks.json") ;;
+                  codex) cmd=${lib.escapeShellArg codexHook.hook.command} ;;
+                  antigravity) cmd=$(jq -r '.hooks.SessionStart[0].hooks[0].command' ${packages.antigravity-plugin}/hooks.json) ;;
+                esac
+                result=$(bash -c "$cmd")
+                test -n "$result"
+                jq -e '.hookSpecificOutput == {hookEventName:"SessionStart", additionalContext:(env.EXPECTED + " fixture")}' <<<"$result"
+                test -z "$(REX_BLOCK=bad bash -c "$cmd")"
+              done
+              touch $out
+            '';
+
           pi-extensions =
             let
               piTree = self.packages.${system}.pi-plugin;

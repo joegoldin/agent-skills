@@ -338,7 +338,8 @@ let
         case "$basename" in
           *.sh)
             substitute "$item" $out/hooks/"$basename" \
-              --replace-fail @JQ@ ${pkgs.jq}/bin/jq
+              --replace-fail @JQ@ ${pkgs.jq}/bin/jq \
+              --replace-fail '#!/usr/bin/env bash' '#!${pkgs.runtimeShell}'
             chmod +x $out/hooks/"$basename"
             ;;
           *) cp "$item" $out/hooks/"$basename" ;;
@@ -349,6 +350,7 @@ let
   buildTargetSessionStartHooks =
     {
       mkHook,
+      agent,
       name,
       hooksDir,
     }:
@@ -360,7 +362,7 @@ let
         event = "SessionStart";
         matcher = "startup|resume|clear|compact";
         name = "agent-skills-session-start";
-        command = "${hooksDrv}/hooks/session-start.sh";
+        command = "${hooksDrv}/hooks/session-start.sh ${agent}";
       })
     ];
 
@@ -372,7 +374,8 @@ let
     assert agyLib != null;
     buildTargetSessionStartHooks {
       inherit name hooksDir;
-      mkHook = agyLib.mkHook;
+      agent = "antigravity";
+      inherit (agyLib) mkHook;
     };
 
   buildCodexHooks =
@@ -383,7 +386,8 @@ let
     assert codexLib != null;
     buildTargetSessionStartHooks {
       inherit name hooksDir;
-      mkHook = codexLib.mkHook;
+      agent = "codex";
+      inherit (codexLib) mkHook;
     };
 
   # ── Claude plugin ──

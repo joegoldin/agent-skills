@@ -53,6 +53,12 @@ Rex's skill and awareness configuration are Nix-managed here. Use
 `rex skill status` to inspect installation; do not run `rex skill setup` or
 `rex skill remove` over the managed configuration.
 
+To check whether a pane can resume, inspect `program_resume_records` on that
+block. `program_differs` means Rex did not verify the reported command against
+the running process. A Pi session owned by Bun can show this even with the
+built-in `pi` rule. Keep the rejection; do not trust an interpreter or restart
+the server to test a live session.
+
 For authorized Pi collaboration, follow `pi-peer-sessions`. Split beside the
 caller's verified block with explicit cwd and `--focus=false`, running ordinary
 `pi` after `--`. Keep the returned block ID. Identify the Pi session through
