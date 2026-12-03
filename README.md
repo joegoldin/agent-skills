@@ -78,8 +78,14 @@ applies the shared working rules: Claude Code, Antigravity, and Codex keep their
 built-in prompts, while Pi gets a full replacement prompt. It also sets the
 [auto-mode rules](modules/auto-mode-policy.nix) that Claude Code and Pi's
 classifiers follow; your own `programs.agent-skills.autoMode` entries add to
-them. The Pi profile adds extensions, auto mode, and `/todos` for opening a
-worktree checklist in Rex.
+them.
+
+The Pi launcher starts in fullscreen. Press `?` at an empty prompt for its
+shortcut guide. Use `/todos` to open the worktree checklist in Rex, `/jobs`
+to inspect a background job’s log, and `/result` to revisit a saved work
+report. The [Pi interface guide](https://github.com/joegoldin/pi-nix/blob/master/docs/INTERFACE.md)
+explains why a completed job is not necessarily a successful result.
+
 The Claude module sets the skill listing budget, and the Codex module sets the
 model, effort, approvals, and sandbox defaults. You can override these defaults
 in your own module. Antigravity manages its own notifications.
