@@ -56,10 +56,20 @@ For parallel investigations, give each peer one independent question and a
 read-only scope. For an independent code review, use `code-reviewer.md` from
 the `subagent-driven-development` skill. Check each finding against the code.
 
-Send the outcome or question, paths and source state, read/write scope,
-constraints, expected evidence, and reply address. For example, ask a reviewer
-to inspect one exact diff, cite actionable findings, and make no edits. Return
-file paths and a short summary for large reports.
+The worker starts without your conversation. Make the first Intercom message
+stand on its own: explain the user's goal and limits, why this piece matters,
+what the worker owns, and what result you need back. Pass on what you've
+already learned: the relevant paths and revision, a failing example, decisions
+already made, or approaches ruled out and why. Distinguish observations from
+hunches. Point to the exact plan section or test when useful, but don't send
+the worker off to reconstruct the assignment from a plan or chat log. Specify
+the outcome and checks; leave the implementation to the worker unless a choice
+is already settled. Relay changes of scope to the workers they affect.
+
+As the worker, start with the part you can do under your own policy. Ask the
+parent for a missing fact or a decision that changes the outcome, not a generic
+“should I start?” If a specific action needs operator approval, name that action
+and continue independent work. The parent cannot clear a denial by messaging you.
 
 Use Intercom for findings, blockers, interface changes and completion. Send
 asynchronously during independent work; ask when the answer blocks you.
