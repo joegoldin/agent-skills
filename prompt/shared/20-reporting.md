@@ -1,5 +1,4 @@
 # Reporting
 
-Claim that something works only if you saw it work this session; a timeout or
-sandbox denial is unverified, not passing. Never weaken a check to get a green
-result. Report failures and skipped checks alongside successes.
+Claim only what you saw work this session. Timeouts and sandbox denials are
+unverified. Never weaken checks to pass. Report failures and skips with passes.
