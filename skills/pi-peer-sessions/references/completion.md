@@ -2,7 +2,8 @@
 
 Agree on the cleanup preference in the assignment: leave the peer available,
 ask the user when it finishes, or automatically clean up a disposable peer.
-Default to keeping it open. Reusing an existing session does not authorize
+Spawned workers normally close after a successful report to their original
+parent. Keep failed or reused peers open. Reusing an existing session does not authorize
 closing it. Preserve results and report evidence or blockers before any exit.
 
 ## Report from the peer
@@ -15,8 +16,7 @@ With the companion pi-nix completion feature installed:
   "to": "requester-full-intercom-id",
   "replyTo": "assignment-message-id",
   "message": "Reviewed the assigned diff. Findings: … Checks: … Files: … Blockers: …",
-  "requestCleanup": true,
-  "quit": "keep"
+  "requestCleanup": true
 }
 ```
 
@@ -30,7 +30,8 @@ a completion report is neither an integration verdict nor user approval.
 
 Choose the peer's exit policy separately from pane cleanup:
 
-- `keep`: report and remain available; the default.
+- `keep`: report and remain available; the default for ordinary peers. Use
+  explicitly to leave a spawned worker open.
 - `ask`: report, then ask the user in this peer's own UI whether to quit. A
   missing UI or declined/interrupted confirmation keeps it open. Do not route
   that approval through another peer's permission ledger.
@@ -43,7 +44,9 @@ An approved exit waits until a clean final reply is saved. Delivery failure,
 queued input, a session switch, unfinished background work, `/btw` turns,
 active `/goal`, other tools or outstanding peer conversations keep Pi open.
 New input cancels a scheduled exit. Read the tool's exit result; delivery alone
-is not proof that Pi quit. The pane remains open after graceful shutdown.
+is not proof that Pi quit. A tracked worker won't auto-exit while its Rex
+pane has focus or focus is unknown. Rex removes the disposable command block
+when Pi itself exits.
 
 If this action is unavailable in an older Pi profile, send the report and
 cleanup request through ordinary Intercom messaging. Ask the user to quit the
@@ -52,7 +55,13 @@ do not guess an unsupported action, restart Pi to add an opt-in, or force-kill i
 
 ## Handle cleanup as the requester
 
-A cleanup request is a request to ask the user, unless the user already
+For a worker this live parent spawned, use `intercom({action: "stop", to:
+"full-child-id"})` when the user wants it stopped. This cancels the worker's
+own Pi operation; it cannot close an unrelated pane. If the parent restarted,
+the endpoint changed or exit was not confirmed, inspect Rex rather than killing
+a pane. Completed disposable workers normally need no requester cleanup.
+
+For ordinary or reused peers, a cleanup request is a request to ask the user, unless the user already
 explicitly authorized automatic cleanup of this assignment's disposable pane.
 For an unattended peer, ask here rather than waiting on an unseen peer UI.
 

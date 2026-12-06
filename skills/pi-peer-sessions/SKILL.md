@@ -15,10 +15,11 @@ Read Pi's terminal context; validate IDs before changing layout. If absent,
 inspect `REX_BLOCK` in the current process environment. Current Rex sets it
 without `REX_SESSION`.
 
-- **Rex:** load `rex` and its installed guide. Split beside the caller with
-  explicit session and block selectors, cwd, and focus preservation; run
-  ordinary `pi`. Current Rex accepts the full block ID in both selectors;
-  use the verified session ID on older versions.
+- **Rex:** for a requested worker use `intercom({action: "spawn", cwd: "/path"})`.
+  It starts ordinary Pi beside you without taking focus. Use the returned Pi ID
+  for the first Intercom brief. No slash command or terminal typing is needed.
+  If this action is missing on an older installation, say that tracked lifecycle
+  is unavailable; an ordinary Rex peer is not a tracked substitute.
 - **Incomplete Rex IDs:** resolve the live caller before creating anything.
   An installed CLI does not identify the enclosing terminal.
 - **Outside Rex:** keep working directly. If an independent session is required,
@@ -30,10 +31,9 @@ approvals. A denial remains with the session that received it.
 
 ## Launch or reuse
 
-Launch a fresh peer as `pi` without `--model` or `--provider` unless the task
-requires a different model. This lets the peer use its own profile default.
-For an explicit OpenAI override, use `--model openai/<id>` (for example,
-`--model openai/gpt-6.2-sol`). Rewrite stale `openai-codex/` prefixes to `openai/`;
+Omit `model` from `spawn` unless the task requires a different model. This lets the peer use its own profile default.
+For an explicit OpenAI override, use `model: "openai/<id>"` (for example,
+`model: "openai/gpt-6.2-sol"`). Rewrite stale `openai-codex/` prefixes to `openai/`;
 ChatGPT sign-in is on `openai`, so a legacy OAuth error is not a reason to sign
 in to `openai-codex` again.
 
@@ -85,6 +85,8 @@ peers report against their assigned items and the requester updates the file.
 Keep peer-only detail with the peer; don't mirror it in the shared checklist.
 Done means the contribution is checked or its blocker recorded. For completion
 signals, ask-to-quit and opt-in automatic cleanup, read
-[references/completion.md](references/completion.md). Keep peers open by default;
-cleanup requests are not user consent. Close only owned, validated panes after
-graceful exit.
+[references/completion.md](references/completion.md). A spawned worker reports to
+its launcher's full ID with `complete`; omit `quit` for automatic graceful exit.
+Use `quit: "keep"` for failed work or when the user wants to inspect it. When
+asked to stop that worker, use `intercom({action: "stop", to: "full-child-id"})`.
+Never substitute pane deletion. Reused peers remain open by default.

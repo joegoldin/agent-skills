@@ -59,11 +59,11 @@ the running process. A Pi session owned by Bun can show this even with the
 built-in `pi` rule. Keep the rejection; do not trust an interpreter or restart
 the server to test a live session.
 
-For authorized Pi collaboration, follow `pi-peer-sessions`. Split beside the
-caller's verified block with explicit cwd and `--focus=false`, running ordinary
-`pi` after `--`. Keep the returned block ID. Identify the Pi session through
-launch metadata or Intercom rendezvous; a Rex block ID is not its messaging
-address. Preserve Pi's normal permissions.
+For authorized Pi collaboration, follow `pi-peer-sessions`. Its Intercom `spawn`
+action opens ordinary Pi beside the caller without taking focus and returns the
+Pi session ID and Rex block. Send the brief to the Pi ID, not the block. Use
+Intercom `stop` for a disposable child of this live parent, not `block.close`.
+Each worker keeps its normal permissions.
 
 Follow its completion reference for cleanup. `pi --peer-auto-exit` requires
 user authorization for a disposable peer. Closing its block is a separate,
