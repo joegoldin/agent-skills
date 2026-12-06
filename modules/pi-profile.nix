@@ -21,6 +21,8 @@ in
 
   config = lib.mkIf cfg.enable {
     programs.pi.coding-agent = {
+      chatView = lib.mkDefault "full";
+      chatShortcut = lib.mkDefault "alt+shift+c";
       statusline = {
         enable = true;
         barWidth = 8;
