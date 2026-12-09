@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Integrate or retire a finished branch or jj stack. Use when the user asks to merge, open a PR, discard the branch, or clean up its workspace.
+description: Integrate or retire a finished branch or jj stack and manage GitHub PR descriptions. Use when opening a PR, editing its description or attaching screenshots, merging, discarding a branch, or cleaning up its workspace.
 ---
 
 # Finishing a Development Branch
@@ -72,8 +72,8 @@ jj bookmark create <feature> -r @-  &&  jj git push -b <feature>   # jj
 git push -u origin <feature-branch>                                 # git
 ```
 
-Then open the PR (gh-stack for stacked PRs). Keep the workspace; the user
-will need it for review feedback.
+Then open the PR (gh-stack for stacked PRs). See [PR descriptions and attachments](#pr-descriptions-and-attachments)
+for publishing the body. Keep the workspace; the user will need it for review feedback.
 
 **Keep.** Report the branch or bookmark and the workspace path, and leave
 both alone.
@@ -104,3 +104,34 @@ cd "$MAIN_ROOT" && git worktree remove "$WORKTREE_PATH" && git worktree prune
 ```
 
 Force-push only when the user asks for it.
+
+## PR descriptions and attachments
+
+For a body-only edit, go straight here; no branch or workspace changes are needed.
+Keep PR-only screenshots, recordings and Markdown drafts in a temporary directory
+outside the worktree (`mktemp -d`). Publish them through GitHub, not as repository
+files or on a separate branch. Genuine project assets still belong in the project.
+
+Use `gh pr create --body-file ... --attach ...` for a new PR or `gh pr edit`
+for an existing one. Repeat `--attach` for each file. To place an image inline,
+reference it in the draft as `![The updated sign-in screen](./after.png)`
+and pass the same file to `--attach`. Paths in the draft resolve relative to
+its directory. `gh` replaces the local reference with the uploaded URL and
+keeps the alt text; unreferenced attachments go at the end.
+
+For example, with `pr.md` and `after.png` in the same temporary directory:
+
+```fish
+gh pr edit 42 --repo OWNER/REPO --body-file /tmp/pr-example/pr.md \
+  --attach /tmp/pr-example/after.png
+```
+
+On edits, start from the current body (`gh pr view 42 --repo OWNER/REPO --json body --jq .body`)
+so `--body-file` doesn't discard existing text. If you only need to append an
+image, omit `--body-file` to keep the current body. Re-read the published body
+to check placement and URLs; if an upload fails, check what landed before
+retrying because `gh` can publish partial results.
+
+This needs push access and a `gh` version whose command help lists `--attach`.
+If the flag isn't available, use GitHub's browser uploader rather than putting
+PR media in the repo. See GitHub's [attachment docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli#embedding-an-attachment-in-markdown).

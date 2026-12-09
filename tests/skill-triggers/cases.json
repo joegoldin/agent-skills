@@ -134,7 +134,12 @@
     "expect": [
       "gh-pr-review"
     ],
-    "forbid": []
+    "forbid": ["finishing-a-development-branch"]
+  },
+  {
+    "task": "Add the before and after screenshots to the description of GitHub PR 42.",
+    "expect": ["finishing-a-development-branch"],
+    "forbid": ["gh-pr-review", "gh-stack"]
   },
   {
     "task": "Run the development server in the background so it survives this terminal disconnecting.",

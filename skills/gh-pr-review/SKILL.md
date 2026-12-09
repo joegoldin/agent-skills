@@ -136,6 +136,9 @@ gh pr-review threads resolve --thread-id PRRT_xxx
 
 ### 5. Update the PR description
 
+For screenshots and other PR-only media, use the PR description and attachment
+workflow in `finishing-a-development-branch`.
+
 ```sh
 gh pr edit --body "$(cat <<'EOF'
 ...updated description with a "Changes from review" section...

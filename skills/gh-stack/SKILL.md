@@ -131,7 +131,7 @@ branches[].pr   number, url, state ("OPEN" | "MERGED" | "QUEUED"); omitted when 
 
 - Stacks are strictly **linear**: one parent, at most one child. Use separate stacks for parallel work.
 - There is no non-interactive reorder, rename, or removal. Errors may suggest `gh stack modify`, but it is TUI-only — restructure with `unstack` then `init` instead.
-- PR titles and bodies are auto-generated. Use `gh pr edit` afterwards to change them.
+- PR titles and bodies are auto-generated. Use `gh pr edit` afterwards to change them. For screenshots, follow the PR attachment workflow in `finishing-a-development-branch`.
 - `checkout <branch-name>` resolves against local stacks only. Use a stack or PR number to pull a stack down from GitHub.
 
 ## API quick reference
