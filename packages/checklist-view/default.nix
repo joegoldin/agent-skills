@@ -10,7 +10,10 @@ in
   src = pkgs.applyPatches {
     name = "markdown-todo-viewer-source";
     inherit src;
-    patches = [ ./quit-ctrl-d.patch ];
+    patches = [
+      ./wheel-rows.patch
+      ./quit-ctrl-d.patch
+    ];
   };
   postInstall = old.postInstall + ''
     install -m755 ${./checklist-open.py} "$out/bin/checklist-open"

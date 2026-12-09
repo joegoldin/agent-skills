@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 const [modules, plugin] = process.argv.slice(2);
 const load = name => import(pathToFileURL(`${modules}/@earendil-works/pi-coding-agent/dist/${name}.js`).href);
-const { loadSkills } = await load("core/skills");
+const { formatSkillsForPrompt, loadSkills } = await load("core/skills");
 const { AgentSession } = await load("core/agent-session");
 const { InteractiveMode } = await load("modes/interactive/interactive-mode");
 const manifest = JSON.parse(readFileSync(join(plugin, "package.json"), "utf8"));
@@ -17,6 +17,11 @@ try {
   const loaded = loadSkills({ cwd: dir, agentDir: dir, skillPaths: [join(plugin, "skills")], includeDefaults: true });
   assert.equal(loaded.diagnostics.length, 0, "global and package paths must resolve to the same skills without collisions");
   assert(loaded.skills.length > 0);
+  const advertised = formatSkillsForPrompt(loaded.skills);
+  for (const name of ["dotfiles-update", "brainstorming"]) {
+    assert(!advertised.includes(`<name>${name}</name>`), "manual-only skills must stay out of the automatic listing");
+  }
+  assert(!advertised.includes("This is an opt-in design conversation"), "full instructions should only load on demand");
   const loader = { getSkills: () => loaded };
   let core;
   const runner = { getRegisteredCommands: () => [], bindCore: value => { core = value; } };

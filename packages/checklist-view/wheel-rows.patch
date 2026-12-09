@@ -1,0 +1,88 @@
+--- a/main.go
++++ b/main.go
+@@ -37,6 +37,7 @@
+ 	prefix                 string
+ 	inNano                 bool
+ 	sel                    selection
++	wheelOffset            int
+ 	clipboard              io.Writer
+ 	dismissed              string
+ 	matchIndex             int
+@@ -50,6 +51,7 @@
+ }
+ 
+ func (m *model) load(s string) {
++	m.wheelOffset = 0
+ 	m.sel = selection{}
+ 	m.badgeFocus = false
+ 	m.base = s
+@@ -243,12 +245,15 @@
+ 			}
+ 			m.badgeFocus = false
+ 			switch v.Button {
+-			case tea.MouseButtonWheelUp:
+-				m.sel = selection{}
+-				m.step(-1)
+-			case tea.MouseButtonWheelDown:
+-				m.sel = selection{}
+-				m.step(1)
++			case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
++				if v.Action == tea.MouseActionPress {
++					m.sel = selection{}
++					if v.Button == tea.MouseButtonWheelUp {
++						m.wheelOffset--
++					} else {
++						m.wheelOffset++
++					}
++				}
+ 			default:
+ 				m.mouse(v, time.Now())
+ 			}
+@@ -317,6 +322,7 @@
+ 			return m, nil
+ 		}
+ 		m.sel = selection{}
++		m.wheelOffset = 0
+ 		m.note = ""
+ 		if k == "tab" {
+ 			m.badgeFocus = !m.badgeFocus && m.owner(m.row).id != ""
+@@ -465,10 +471,14 @@
+ 	if m.editing {
+ 		h = max(1, h-1-len(picks))
+ 	}
+-	start := min(max(0, at-h/2), max(0, len(rows)-h))
++	lastTop := max(0, len(rows)-h)
++	centered := min(max(0, at-h/2), lastTop)
++	start := min(max(0, centered+m.wheelOffset), lastTop)
+ 	if m.sel.hold {
+-		start = min(m.sel.top, max(0, len(rows)-h))
++		start = min(m.sel.top, lastTop)
+ 	} else {
++		// Keep the offset bounded, so reversing direction at either edge is immediate.
++		m.wheelOffset = start - centered
+ 		m.sel.top = start
+ 	}
+ 	end := min(start+h, len(rows))
+--- a/main_test.go
++++ b/main_test.go
+@@ -244,3 +244,20 @@
+ 		}
+ 	}
+ }
++
++func TestMouseWheelScrollsRenderedRows(t *testing.T) {
++	m := &model{w: 30, h: 12}
++	m.load("# Scroll test\n- [ ] " + strings.Repeat("long wrapped task ", 35) + "\n- [ ] Next task\n")
++	m.layout()
++	start, selected := m.sel.top, m.row
++	m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
++	m.layout()
++	if m.sel.top != start+1 || m.row != selected {
++		t.Fatalf("wheel moved top from %d to %d or changed selected row %d to %d", start, m.sel.top, selected, m.row)
++	}
++	m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
++	m.layout()
++	if m.sel.top != start {
++		t.Fatalf("reversing wheel moved to %d, want %d", m.sel.top, start)
++	}
++}

@@ -19,6 +19,16 @@
     ]
   },
   {
+    "task": "Can you brainstorm with me about how project notifications should work? I don't want to build anything yet.",
+    "expect": [],
+    "forbid": ["brainstorming"]
+  },
+  {
+    "task": "Talk me through the trade-offs between a shared inbox and individual queues before I decide what to build.",
+    "expect": [],
+    "forbid": ["brainstorming"]
+  },
+  {
     "task": "Let's do this one test-first: write a failing test for the slug() helper handling unicode, then make it pass.",
     "expect": [
       "test-driven-development"
