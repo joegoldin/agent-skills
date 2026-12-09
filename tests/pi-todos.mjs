@@ -19,7 +19,7 @@ let command;
 let active = [];
 let selectedIndex;
 let session = "test-conversation";
-const context = { cwd, mode: "tui", sessionManager: {
+const context = { cwd, mode: "tui", ui: { notify: (text, type) => notices.push([text, type]) }, sessionManager: {
   getSessionId: () => session,
   getEntries: () => entries,
   getBranch: () => entries,
@@ -107,20 +107,24 @@ try {
   const content = [{ type: "text", text: "original" }];
   splitCode = 0;
   closed.push(older);
-  const notice = (await beforeStart({}, { cwd })).message;
+  const notice = (await beforeStart({}, context)).message;
+  assert.deepEqual(notices.pop(), ["Checklist preview closed: older checklist", "info"]);
   assert.equal(notice.customType, "checklist-preview-closed");
   assert.match(notice.content, /Checklist preview closed in Rex/);
   assert.ok(notice.content.includes(older));
-  assert.equal(await beforeStart({}, { cwd }), undefined, "no repeated notification");
+  assert.equal(await beforeStart({}, context), undefined, "no repeated notification");
+  assert.equal(notices.length, 0);
   closed.push(older);
-  const result = await toolResult({ content }, { cwd });
+  const result = await toolResult({ content }, context);
+  assert.deepEqual(notices.pop(), ["Checklist preview closed: older checklist", "info"]);
   assert.deepEqual(result.content, [...content, { type: "text", text: notice.content }]);
   splitCode = 1;
-  assert.equal(await toolResult({ content }, { cwd }), undefined, "Rex failure is not a closure");
+  assert.equal(await toolResult({ content }, context), undefined, "Rex failure is not a closure");
+  assert.equal(notices.length, 0);
 
   delete process.env.REX_BLOCK;
   calls.length = 0;
-  assert.equal(await beforeStart({}, { cwd }), undefined);
+  assert.equal(await beforeStart({}, context), undefined);
   await run();
   assert.equal(calls.length, 0);
   assert.match(notices.pop()[0], /Outside Rex/);

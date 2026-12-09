@@ -1,0 +1,64 @@
+--- a/main.go
++++ b/main.go
+@@ -328,7 +328,7 @@
+ 		}
+ 		m.badgeFocus = false
+ 		switch k {
+-		case "ctrl+c", "ctrl+x":
++		case "ctrl+c", "ctrl+d":
+ 			return m, tea.Quit
+ 		case "shift+up":
+ 			m.move(-1)
+@@ -430,7 +430,7 @@
+ 	inner := max(1, m.w-2*pad)
+ 	margin := strings.Repeat(" ", pad)
+ 	chip := func(key, label string) string { return paint(key, "7", m.color) + " " + label }
+-	chips := []string{chip("^X", "Quit"), chip("^A", "Add"), chip("^E", "Edit"), chip("Spc", "Cycle"), chip("↵", "Link")}
++	chips := []string{chip("^D", "Quit"), chip("^A", "Add"), chip("^E", "Edit"), chip("Spc", "Cycle"), chip("↵", "Link")}
+ 	if m.badgeFocus {
+ 		chips = []string{chip("↵", "Visit "+m.owner(m.row).name), chip("Tab", "Back")}
+ 	}
+--- a/main_test.go
++++ b/main_test.go
+@@ -163,7 +163,7 @@
+ 	m.load("# Title\n- [ ] #aa Short\n")
+ 	lines := strings.Split(m.View(), "\n")
+ 	footer := strings.TrimSpace(lines[len(lines)-1])
+-	if footer != "^X Quit  ^A Add  ^E Edit  Spc Cycle  ↵ Link" {
++	if footer != "^D Quit  ^A Add  ^E Edit  Spc Cycle  ↵ Link" {
+ 		t.Fatal(lines)
+ 	}
+ 	if len(lines) != 40 {
+@@ -171,7 +171,7 @@
+ 	}
+ 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 14})
+ 	lines = strings.Split(m.View(), "\n")
+-	if len(lines) != 14 || !strings.Contains(lines[12], "^X Quit") || !strings.Contains(lines[13], "↵ Link") {
++	if len(lines) != 14 || !strings.Contains(lines[12], "^D Quit") || !strings.Contains(lines[13], "↵ Link") {
+ 		t.Fatal(lines)
+ 	}
+ }
+--- a/tests/terminal.py
++++ b/tests/terminal.py
+@@ -29,8 +29,8 @@
+         assert '›' in rows[first], view
+         assert rows[1].index('0/1 done') == 37-2-len('0/1 done'), view
+         assert 'Deploy' in rows[1] and '0/1 done' in rows[1], view
+-        for line in [row for row in rows if '^X Quit' in row or 'Spc Cycle' in row]: assert abs(len(line)-len(line.lstrip())-(37-len(line)))<=1, view
+-        bar=next(i for i,line in enumerate(rows) if '^X Quit' in line);assert bar==12 and rows[bar].split()==['^X','Quit','^A','Add','^E','Edit'] and rows[bar+1].split()==['Spc','Cycle','↵','Link'],view
++        for line in [row for row in rows if '^D Quit' in row or 'Spc Cycle' in row]: assert abs(len(line)-len(line.lstrip())-(37-len(line)))<=1, view
++        bar=next(i for i,line in enumerate(rows) if '^D Quit' in line);assert bar==12 and rows[bar].split()==['^D','Quit','^A','Add','^E','Edit'] and rows[bar+1].split()==['Spc','Cycle','↵','Link'],view
+         def mouse():return tmux('display-message','-p','#{mouse_button_flag}#{mouse_standard_flag}').stdout.strip() not in ('00','0','')
+         assert mouse()
+         send('C-a');see('Add task');send('after #Hdr');see('› #aa','Insert');send('Tab');see('after #aa','Add task');send('#aa');see('Insert');send('Escape');see('Add task');send('Escape');see('Quit');assert path.read_text().count('after')==0
+@@ -42,5 +42,9 @@
+         new=path.with_suffix('.new'); new.write_text('# Replaced\n- [ ] #aa Check\n- [/] #ab Active\n'); new.replace(path); see('Replaced','0/2 done','› ◩ #ab Active')
+         send('C-e'); see('Write Out'); assert not mouse(); send('C-e',' edited','C-o','Enter','C-x'); see('Active edited','Saved'); assert mouse()
+         send('End'); send('C-a'); see('Add task'); send('local draft'); see('local draft'); path.write_text('# Another writer\n'); see('Disk changed'); send('C-s'); see('Another writer','draft:'); assert any('local draft' in p.read_text() for p in path.parent.glob('.todo-draft-*'))
+-        send('C-x'); print('Verified narrow-pane alignment, task insertion, subtree movement, nano editing, status cycling, live reload and conflict recovery.')
++        send('C-x'); see('^D Quit'); send('C-d')
++        limit = time.monotonic()+10
++        while tmux('has-session',check=False).returncode == 0 and time.monotonic()<limit: time.sleep(.05)
++        assert tmux('has-session',check=False).returncode != 0, 'Ctrl-D did not exit preview'
++        print('Verified narrow-pane alignment, task insertion, subtree movement, nano editing, status cycling, live reload and conflict recovery.')
+     finally: tmux('kill-server',check=False)

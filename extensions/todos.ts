@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { access, lstat, open, readdir } from "node:fs/promises";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const RECENT = "checklist-recent";
 const RESTORE = "checklist-preview-restore";
@@ -148,19 +148,22 @@ export default function todos(pi: ExtensionAPI) {
     }
   });
 
-  async function closedPreviewNotice(cwd: string): Promise<string | undefined> {
-    if (!process.env.REX_BLOCK) return;
-    const paths = await previewPaths(cwd, await findViewer(), "--closed");
-    if (paths?.length) return `Checklist preview closed in Rex: ${paths.map((path) => JSON.stringify(path)).join(", ")}. Closing the preview does not delete the checklist. Leave it closed unless it is useful to reopen this checklist or open a different one.`;
+  async function closedPreviewNotice(ctx: ExtensionContext): Promise<string | undefined> {
+    if (ctx.mode !== "tui" || !process.env.REX_BLOCK) return;
+    const paths = await previewPaths(ctx.cwd, await findViewer(), "--closed");
+    if (!paths?.length) return;
+    const names = paths.map(path => basename(dirname(path)).replace(/[\u0000-\u001f\u007f-\u009f]/g, " "));
+    ctx.ui.notify(`Checklist preview closed: ${names.join(", ")}`, "info");
+    return `Checklist preview closed in Rex: ${paths.map(path => JSON.stringify(path)).join(", ")}. The Markdown still exists. Reopen only if it is useful for pending work. If it is complete and the new work is independent, start a new checklist instead.`;
   }
 
   pi.on("before_agent_start", async (_event, ctx) => {
-    const content = await closedPreviewNotice(ctx.cwd);
+    const content = await closedPreviewNotice(ctx);
     if (content) return { message: { customType: "checklist-preview-closed", content, display: false } };
   });
 
   pi.on("tool_result", async (event, ctx) => {
-    const text = await closedPreviewNotice(ctx.cwd);
+    const text = await closedPreviewNotice(ctx);
     if (text) return { content: [...event.content, { type: "text", text }] };
   });
 

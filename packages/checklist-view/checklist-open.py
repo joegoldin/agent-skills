@@ -91,7 +91,8 @@ def preview_records():
     if not records:
         return [], set()
     entries = rex('api','call','-s',caller,'session.list_blocks')['blocks'] or []
-    live = {entry['block_id'] for entry in entries}
+    # Rex includes detached blocks in this API. A detached viewer is no longer a visible preview.
+    live = {entry['block_id'] for entry in entries if entry.get('placement') == 'placed'}
     # Failure to reach Rex or resolve the opener isn't evidence of a closure.
     return (records, live) if caller in live else ([], set())
 
@@ -111,17 +112,19 @@ def active_previews():
 
 def closed_previews():
     records, live = preview_records()
-    closed = []
+    closed, active = set(), set()
     for record in records:
-        if record.name in live:
-            continue
         try:
             file = record.read_text(encoding='utf-8')
-            record.unlink()
+            if record.name in live:
+                active.add(file)
+            else:
+                record.unlink()
+                closed.add(file)
         except FileNotFoundError:
             continue
-        closed.append(file)
-    return sorted(set(closed))
+    # An older block may have closed and been reopened before Pi next checked.
+    return sorted(closed - active)
 
 
 def close_owned_previews():

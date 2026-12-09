@@ -7,6 +7,11 @@ let
   };
 in
 (pkgs.callPackage "${src}/package.nix" { }).overrideAttrs (old: {
+  src = pkgs.applyPatches {
+    name = "markdown-todo-viewer-source";
+    inherit src;
+    patches = [ ./quit-ctrl-d.patch ];
+  };
   postInstall = old.postInstall + ''
     install -m755 ${./checklist-open.py} "$out/bin/checklist-open"
     install -m755 ${./checklist-visit.py} "$out/bin/checklist-visit"

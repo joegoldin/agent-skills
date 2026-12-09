@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
     }}}]
     calls = []
     live = [left, right]
+    detached = set()
     created = iter([first, second, 'block:fallback'])
 
     def rex(*args):
@@ -46,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if args[0] == 'block':
             return size
         if args[-1] == 'session.list_blocks':
-            return {'blocks': [{'block_id': bid} for bid in live]}
+            return {'blocks': [{'block_id': bid, 'placement': 'detached' if bid in detached else 'placed'} for bid in live]}
         method, params = args[-2], json.loads(args[-1])
         calls.append((method, params))
         if method in ('session.new_layer', 'session.new_split'):
@@ -84,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
     live = [left, right, first, second, 'block:fallback']
     assert opener.closed_previews() == []
     assert opener.active_previews() == [str(p2.resolve())], 'live previews are caller-scoped and deduplicated'
-    live.remove(first)
+    detached.add(first)
     assert opener.closed_previews() == [], 'another opener must not consume the first checklist closure'
     os.environ['REX_BLOCK'] = left
     assert opener.active_previews() == [], 'listing active previews does not consume closure notifications'
@@ -92,6 +93,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert opener.closed_previews() == [], 'report a closed pane only once'
     os.environ['REX_BLOCK'] = right
     live.remove(second)
+    assert opener.closed_previews() == [], 'a reopened viewer supersedes an older closed block'
+    live.remove('block:fallback')
     assert opener.closed_previews() == [str(p2.resolve())]
 
     os.environ['PI_CHECKLIST_SESSION'] = 'conversation-a'
