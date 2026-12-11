@@ -84,49 +84,24 @@ parameter JSON files, multi-view rendering) without copying upstream code.
 
 ## Avoid AI Writing Skill + Detector
 
-The `avoid-ai-writing` skill and the `avoid-ai-detect` detector CLI are vendored
-from [conorbronsdon/avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing)
-(MIT License, Copyright (c) 2026 Conor Bronsdon), at upstream commit
-`6e1369dad98e61b165928f3849f225e11855cdaf` (v3.10.0).
-
-**Skill (`skills/avoid-ai-writing/`).** `SKILL.md` is the upstream `SKILL.md`
-body. Per this repo's convention the YAML frontmatter was moved into
-`skills/avoid-ai-writing/skill.nix` (the build regenerates it), and a short local
-section documenting the `avoid-ai-detect` CLI was added. The body is otherwise
-upstream.
-
-**Detector (`packages/avoid-ai-detect/`).** The engine and its tests are copied
-byte-for-byte (verifiably unmodified) from upstream `detector/`:
-
-- `patterns.js` → `packages/avoid-ai-detect/patterns.js`
-- `CATEGORIES.md` → `packages/avoid-ai-detect/CATEGORIES.md`
-- `patterns.test.js` → `packages/avoid-ai-detect/patterns.test.js`
-- `categories.test.js` → `packages/avoid-ai-detect/categories.test.js`
-
-The upstream MIT `LICENSE` is preserved at `packages/avoid-ai-detect/LICENSE`.
-`default.nix`, `cli.js`, and `avoid-ai-detect.sh` are original to this repo: a
-Nix package plus a thin CLI (read file or stdin, run `AIDetector.analyzeText`,
-print a report or `--json`) wrapping the unmodified zero-dependency engine with
-`nodejs`. The skill calls the resulting `avoid-ai-detect` binary. Upstream's
-Cursor rules, GitHub workflows, and demo assets are not vendored; this repo
-builds its own multi-agent plugins.
+The editorial catalog in `skills/avoid-ai-writing/` was adapted from [conorbronsdon/avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) v3.10.0. The `lint-prose` package now uses the detector, preservation ranges, house mechanics and generated Vale styles from [v3.41.0](https://github.com/conorbronsdon/avoid-ai-writing/releases/tag/v3.41.0). Both the CLI and web upload ship the upstream MIT license (Copyright © 2026 Conor Bronsdon).
 
 Upstream credits its own pattern research to Pangram Labs, Wikipedia's "Signs of
 AI writing," [blader/humanizer](https://github.com/blader/humanizer),
 [brandonwise/humanizer](https://github.com/brandonwise/humanizer),
 [Aboudjem/humanizer-skill](https://github.com/Aboudjem/humanizer-skill), and the
-OpenClaw humanizer ecosystem. Those inline credits are preserved in the skill body.
+OpenClaw humanizer ecosystem. These are upstream’s research credits.
 
 ## Prose Craft Skill
 
-The `prose-craft` skill teaches generative writing techniques and keeps the
+The `avoid-ai-writing/references/prose-craft.md` guide teaches generative writing techniques and keeps the
 coined terminology (freighting, telescoping, melted-together words, line-ups,
 recyclables with its simile-reforming / antiquing / soldering / culturing moves,
 netting, and hieroglyphics) from Gary and Glynis Hoffman's *Adios, Strunk and
 White: A Handbook for the New Academic Essay*.
 
 Copyright protects expression, not methods or ideas (17 USC 102(b)). This skill
-reproduces none of the book: every line of prose and every example in `SKILL.md`
+reproduces none of the book: every line of prose and every example in the craft reference
 is original to this repo. The book is credited here as the source of the
 techniques and their names. No part of *Adios, Strunk and White*, or any summary
 of it, is included.
@@ -221,3 +196,37 @@ The `kicad-happy/<skill>/` layout keeps upstream's sibling-relative imports
 This skill replaces the `tscircuit` skill, which was vendored from
 [tscircuit/skill](https://github.com/tscircuit/skill) (MIT) and has been
 removed.
+
+## Simple English reference
+
+The `avoid-ai-writing/references/simple-english.md` guide is a synthesis of
+[AminBlg/SimpleEnglish](https://github.com/AminBlg/SimpleEnglish) (MIT License,
+Copyright (c) 2026 AminBlg), which paraphrases ASD-STE100 Issue 9 as an agent
+skill. This repo's version keeps upstream's rule catalog, mode split, modal
+ladder, and worked example; it replaces upstream's by-hand mechanical checklist
+with the `SimpleEnglish` Vale style, rewrites the reference material, and adds
+the profile mapping. Upstream's `prompts/` and `evals/` are not vendored.
+
+ASD-STE100 itself is not reproduced. Both upstream and this skill paraphrase the
+rules and omit the copyrighted dictionary. ASD-STE100 is a registered trademark
+of ASD; the standard is a free download at asd-ste100.org. Neither upstream nor
+this repo is affiliated with or endorsed by ASD or STEMG.
+
+## Diátaxis reference
+
+The `avoid-ai-writing/references/diataxis.md` guide adapts [Diátaxis](https://diataxis.fr) by Daniele Procida,
+published under **CC BY-SA 4.0**
+([source](https://github.com/evildmp/diataxis-documentation-framework)).
+
+`skills/avoid-ai-writing/references/{diataxis,mode-checklists}.md` is adapted material: the map, the compass, the four modes and
+their principles, the language patterns, the workflow loop, and the functional /
+deep quality distinction all come from diataxis.fr. The wording is largely
+rewritten and the checklists, split recipes, and Vale rules are original, but the
+framework and its structure are Procida's.
+
+**`skills/avoid-ai-writing/references/{diataxis,mode-checklists}.md` and `packages/vale-agent-skills/styles/Diataxis/` are
+therefore licensed CC BY-SA 4.0**, and anyone redistributing them must keep that
+license and this attribution.
+
+
+The Vale profiles and fixtures come from PR #6. `lint-prose` uses unmodified [Vale](https://github.com/vale-cli/vale) (MIT).
