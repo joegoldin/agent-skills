@@ -236,15 +236,12 @@ let
   # "Customize > Skills" upload format). Reuses each skill's per-skill drv
   # (SKILL.md with frontmatter + scripts/references/examples already assembled).
   #
-  # avoid-ai-writing is made self-contained for the web/app code sandbox: the
-  # pure-Node detector (cli.js + patterns.js) is vendored into its scripts/ and
-  # the SKILL.md command invocations are rewritten to `node scripts/cli.js`.
-  # No deps are bundled — the engine is Node stdlib only.
+  # The web sandbox can run the portable prose checks without native Vale.
   buildWebBundle =
     {
       name ? "web-skills",
       skills,
-      avoidAiDetectSrc,
+      portableProse,
     }:
     let
       copyCmds = lib.concatMapStringsSep "\n" (
@@ -308,23 +305,8 @@ let
       if [ -d "$aaw" ]; then
         chmod -R u+w "$aaw"
         mkdir -p "$aaw/scripts"
-        # Only the two files the engine actually needs at runtime; cli.js
-        # resolves patterns.js via __dirname. (CATEGORIES.md is docs-only and
-        # neither loaded nor referenced, so it is deliberately not copied.)
-        cp ${avoidAiDetectSrc}/cli.js "$aaw/scripts/cli.js"
-        cp ${avoidAiDetectSrc}/patterns.js "$aaw/scripts/patterns.js"
-
-        # Surgical rewrite: command invocations + allowed-tools only. Prose
-        # mentions of the engine name are intentionally left intact.
-        sed -i \
-          -e 's#^avoid-ai-detect #node scripts/cli.js #' \
-          -e 's#| avoid-ai-detect#| node scripts/cli.js#' \
-          -e 's#Bash(avoid-ai-detect:\*)#Bash(node:*)#' \
-          -e 's#Bash(avoid-ai-detect)#Bash(node)#' \
-          "$aaw/SKILL.md"
-
-        # Declare the runtime dependency via the spec's compatibility field.
-        sed -i '0,/^description:/ s/^description:/compatibility: Requires Node.js 18 or newer (engine is Node stdlib only)\ndescription:/' "$aaw/SKILL.md"
+        cp ${portableProse}/* "$aaw/scripts/"
+        sed -i '0,/^description:/ s/^description:/compatibility: Portable prose checks require Node.js 18 or newer\ndescription:/' "$aaw/SKILL.md"
       fi
     '';
 

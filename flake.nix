@@ -155,11 +155,11 @@
           vibecad = pkgs.callPackage ./packages/vibecad { };
           pxd = pkgs.callPackage ./packages/pxd { };
           figr = pkgs.callPackage ./packages/figr { };
-          avoidAiDetect = pkgs.callPackage ./packages/avoid-ai-detect { };
+          lintProse = pkgs.callPackage ./packages/vale-agent-skills { };
           re-shell = pkgs.callPackage ./packages/re-shell { };
 
           # ── Claude plugin ──
-          # Skill-owned tool packages (figr, pxd, vibecad, avoid-ai-detect,
+          # Skill-owned tool packages (figr, pxd, vibecad, lint-prose,
           # re-shell) ride in via each skill's sidecar `packages`, not
           # extraPackages.
           claude-plugin = build.buildPlugin {
@@ -245,7 +245,7 @@
           # Node detector vendored into scripts/ so it runs in the sandbox.
           web-skills = build.buildWebBundle {
             inherit skills;
-            avoidAiDetectSrc = ./packages/avoid-ai-detect;
+            portableProse = lintProse.portable;
           };
 
           # One zip per skill (zip root = exactly one folder + one SKILL.md), the layout
@@ -276,7 +276,7 @@
           inherit web-skills web-skills-zips;
           prompt-shared = pkgs.writeText "agent-skills-shared-prompt.md" sharedPromptText;
           prompt-pi = pkgs.writeText "agent-skills-pi-SYSTEM.md" piPromptText;
-          avoid-ai-detect = avoidAiDetect;
+          lint-prose = lintProse;
           checklist-view = pkgs.callPackage ./packages/checklist-view { };
           claude = mkLauncher "claude" {
             command = "claude";
@@ -1044,7 +1044,7 @@
                   and (.agents["nix-analyzer"].config_file == ($home + "/.codex/agents/nix-analyzer.toml"))
                 '
                 test -s "$HOME/.codex/agents/nix-analyzer.toml"
-                test -s "$HOME/.agents/skills/prose-craft/SKILL.md"
+                test -s "$HOME/.agents/skills/avoid-ai-writing/references/prose-craft.md"
                 test -s "$HOME/.claude/CLAUDE.md"
                 test -s "$HOME/.gemini/config/rules/agent-skills-shared.md"
                 touch "$out"
@@ -1345,9 +1345,8 @@
                 touch "$out"
               '';
 
-          # Builds the detector package, whose checkPhase runs the vendored
-          # engine tests (patterns.test.js + categories.test.js).
-          avoid-ai-detect = pkgs.callPackage ./packages/avoid-ai-detect { };
+          # Exercise the combined CLI and its pinned upstream engines.
+          lint-prose = pkgs.callPackage ./packages/vale-agent-skills { };
         }
       );
 
