@@ -4,6 +4,7 @@
   fetchurl,
   runCommand,
   makeWrapper,
+  spdx-license-list-data,
   nodejs,
   bash,
   gitMinimal,
@@ -26,6 +27,8 @@ let
     cp ${./lint-prose.js} $out/lint-prose.js
     cp ${upstream}/detector/{patterns,validate}.js ${upstream}/LICENSE $out/
     cp ${upstream}/scripts/{check-style,markdown-prose,html-entity-names}.js $out/
+    # Expose the pinned parser's code spans rather than parsing Markdown again.
+    patch -d $out -p1 < ${./markdown-code-spans.patch}
   '';
 in
 stdenvNoCC.mkDerivation {
@@ -39,6 +42,8 @@ stdenvNoCC.mkDerivation {
     mkdir -p $out/bin $share
     cp -R configs styles ${portable}/. $share/
     cp -R ${upstream}/vale/AvoidAIWriting $share/styles/
+    cp ${../../ATTRIBUTION.md} $share/ATTRIBUTION.md
+    cp ${spdx-license-list-data.text}/text/CC-BY-SA-4.0.txt $share/styles/Diataxis/LICENSE
     makeWrapper ${nodejs}/bin/node $out/bin/lint-prose \
       --add-flags "$share/lint-prose.js" --prefix PATH : ${lib.makeBinPath [ vale ]} \
       --set VALE_STYLES_PATH $share/styles
@@ -53,6 +58,8 @@ stdenvNoCC.mkDerivation {
   installCheckPhase = ''
     export PATH=$out/bin:$PATH HOME=$TMPDIR
     export VALE_STYLES_PATH=$out/share/lint-prose/styles
+    grep -Fq 'Daniele Procida' $out/share/lint-prose/ATTRIBUTION.md
+    grep -Fq 'Attribution-ShareAlike 4.0 International' "$VALE_STYLES_PATH/Diataxis/LICENSE"
     ${bash}/bin/bash tests/run-tests.sh
     node tests/suite.test.js
     node ${upstream}/detector/patterns.test.js

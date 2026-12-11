@@ -8,6 +8,7 @@ const { execFileSync } = require('node:child_process');
 const { parseArgs } = require('node:util');
 const detector = require('./patterns.js');
 const { protectedRegions } = require('./validate.js');
+const { markdownProse } = require('./markdown-prose.js');
 const { check: checkMechanics } = require('./check-style.js');
 
 const modes = ['prose', 'tutorial', 'how-to', 'reference', 'explanation'];
@@ -40,10 +41,31 @@ const houseOwners = {
 const phraseRules = /^(AvoidAIWriting\.|AvoidAI\.(Tier[123]|TechnicalExceptions|Filler|HedgeStack|Transitions|Boilerplate|Templates|Calibration|Promotional)$|SimpleEnglish\.(Slop|Modals|PhrasalVerbs)$)/;
 const norm = s => s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
 
+function maskExamples(text) {
+  // Raw Vale rules see source markup. Hide example blocks, but keep real URLs.
+  const chars = text.split('');
+  for (const { kind, start, end } of protectedRegions(text)) {
+    if (!['frontmatter','fenced-code','blockquote'].includes(kind)) continue;
+    for (let i = start; i < end; i++) if (chars[i] !== '\n') chars[i] = ' ';
+  }
+  const blocks = chars.join('');
+  if (!blocks.includes('`')) return blocks;
+  // Blanking inline code at a line's start makes the following prose indented
+  // code in Vale. Keep delimiters and column widths, not the example's words.
+  const parts = [];
+  let last = 0;
+  markdownProse(blocks, { onCodeSpan(start, end) {
+    parts.push(blocks.slice(last, start), blocks.slice(start, end).replace(/[^\n]/gu, 'x'));
+    last = end;
+  } });
+  return parts.join('') + blocks.slice(last);
+}
+
 function review(file, label, text, options, mechanics) {
   const { mode, context, portable } = options;
   const findings = [];
-  const checks = ['detector'];
+  const checks = [];
+  const skipped = [];
   if (mechanics) {
     checks.push('house');
     const { hard, advisory, warnings } = checkMechanics(text, mechanics);
@@ -54,6 +76,9 @@ function review(file, label, text, options, mechanics) {
   }
   const matches = new Set();
   const located = new Set();
+  const phrasesByLine = new Map();
+  const trackingParams = new Set();
+  const alerts = [];
   if (!portable) {
     const profiles = ['avoid-ai'];
     if (mode !== 'prose') profiles.push(`diataxis-${mode}`);
@@ -63,28 +88,52 @@ function review(file, label, text, options, mechanics) {
       const args = [`--config=${path.join(__dirname, 'configs', profile + '.ini')}`, '--no-exit', '--output=JSON'];
       if (context === 'technical' && profile === 'avoid-ai') args.push('--filter=.Name != "AvoidAI.HeadingCase" && .Name != "AvoidAI.TechnicalExceptions" && .Name != "AvoidAI.MissingFirstPerson"');
       const results = JSON.parse(execFileSync('vale', [...args, file], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }));
-      for (const a of Object.values(results).flat()) {
-        const match = norm(a.Match);
-        const key = [phraseRules.test(a.Check) ? 'phrase' : a.Check, a.Line, a.Span[0], match].join(':');
-        if (located.has(key)) continue;
-        located.add(key);
-        if (a.Check.startsWith('AvoidAI')) matches.add(match);
-        if (findings.some(f => f.line === a.Line && (houseOwners[a.Check] || []).some(h => f.rule === `House.${h}`))) continue;
-        findings.push({ rule: a.Check, level: a.Severity, line: a.Line, column: a.Span[0], message: a.Message });
+      for (const group of Object.values(results)) alerts.push(...group);
+    }
+    // A warning for “nestled in” must not hide the error for “nestled”.
+    // Prefer severity, then the more specific phrase when severity ties.
+    const rank = { error: 2, warning: 1, suggestion: 0 };
+    alerts.sort((a, b) => rank[b.Severity] - rank[a.Severity] || b.Match.length - a.Match.length);
+    for (const a of alerts) {
+      const match = norm(a.Match);
+      if (a.Check.startsWith('AvoidAI')) matches.add(match);
+      if (a.Check === 'AvoidAI.TrackingParams') trackingParams.add(match);
+      const phrase = phraseRules.test(a.Check);
+      const [start, end] = a.Span;
+      const key = [phrase ? 'phrase' : a.Check, a.Line, start, match].join(':');
+      if (located.has(key)) continue;
+      located.add(key);
+      // The upstream structural rules can span unrelated word-choice edits.
+      if (phrase && !a.Check.startsWith('AvoidAIWriting.')) {
+        const spans = phrasesByLine.get(a.Line) || [];
+        if (spans.some(([s, e]) => (s <= start && end <= e) || (start <= s && e <= end))) continue;
+        spans.push(a.Span);
+        phrasesByLine.set(a.Line, spans);
       }
+      if (findings.some(f => f.line === a.Line && (houseOwners[a.Check] || []).some(h => f.rule === `House.${h}`))) continue;
+      findings.push({ rule: a.Check, level: a.Severity, line: a.Line, column: start, message: a.Message });
     }
   }
   const result = detector.analyzeText(text, { contextMode: context, sourceMode: /\.txt$/i.test(file) ? 'plain' : 'rendered-markdown' });
+  if (result.tooShort || result.tooLong || result.unsupportedScript) {
+    skipped.push({ check: 'detector', reason: result.label });
+  } else {
+    checks.unshift('detector');
+  }
   const seen = new Set();
   for (const i of result.issues) {
     const sample = norm(i.text);
+    // Detector samples include the query delimiter and can stop partway
+    // through a domain. Only defer if Vale owns this parameter's value.
+    if (i.type === 'ai-utm-source' && [...trackingParams].some(param =>
+      param.startsWith(sample.slice(1)) && text.slice(i.index + 1, i.index + 1 + param.length).toLowerCase() === param)) continue;
     const key = `${i.type}:${sample}`;
     const owners = i.type === 'uniformity' ? [/paragraph/i.test(i.text) ? 'ParagraphUniformity' : 'SentenceUniformity'] : documentRules[i.type] || [];
     if (seen.has(key) || matches.has(sample) || owners.some(name => findings.some(f => f.rule === `AvoidAI.${name}`))) continue;
     seen.add(key);
     findings.push({ rule: `Detector.${i.type}`, level: 'suggestion', message: `${i.text}: ${i.suggestion || detector.TYPE_LABELS[i.type]}` });
   }
-  return { file: label, checks, findings };
+  return { file: label, checks, skipped, findings };
 }
 
 function main() {
@@ -118,14 +167,7 @@ function main() {
       if (!/\.(md|markdown|txt)$/i.test(file)) throw Error(`expected a Markdown or text file: ${label}`);
       let text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
       if (!/\.txt$/i.test(file)) {
-        // Raw Vale styles and literal detector rules also see markup. Keep line
-        // positions and real link targets, but never lint quoted or coded examples.
-        const chars = text.split('');
-        for (const { kind, start, end } of protectedRegions(text)) {
-          if (!['frontmatter','fenced-code','inline-code','blockquote'].includes(kind)) continue;
-          for (let i = start; i < end; i++) if (chars[i] !== '\n') chars[i] = ' ';
-        }
-        const masked = chars.join('');
+        const masked = maskExamples(text);
         if (masked !== text) {
           temp ??= fs.mkdtempSync(path.join(os.tmpdir(), 'lint-prose-'));
           file = path.join(temp, 'protected.md');
@@ -136,8 +178,9 @@ function main() {
       return review(file, label, text, values, mechanics);
     });
     if (values.json) console.log(JSON.stringify(reports, null, 2));
-    else for (const { file, checks, findings } of reports) {
-      console.log(`${file}: ${findings.length} findings (${checks.join(', ')})`);
+    else for (const { file, checks, skipped, findings } of reports) {
+      console.log(`${file}: ${findings.length} findings (${checks.join(', ') || 'no checks ran'})`);
+      for (const { check, reason } of skipped) console.log(`  skipped ${check}: ${reason}`);
       for (const f of findings) console.log(`  ${f.line || 'document'} ${f.level} ${f.rule}: ${f.message}`);
     }
     if (values.check && reports.some(r => r.findings.some(f => f.level === 'error'))) process.exitCode = 1;
