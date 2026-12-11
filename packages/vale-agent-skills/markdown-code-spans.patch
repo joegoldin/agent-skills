@@ -1,0 +1,15 @@
+--- a/markdown-prose.js
++++ b/markdown-prose.js
+@@ -68,5 +68,5 @@
+  * restore from the source. No Markdown is serialized or whitespace reconstructed.
+  */
+-function markdownProse(text, { preservePunctuationEscapes = false } = {}) {
++function markdownProse(text, { preservePunctuationEscapes = false, onCodeSpan } = {}) {
+   const chars = text.split('');
+   const transparent = new Set();
+@@ -216,4 +216,5 @@
+       while ((end = closeTicks.exec(s)) !== null && end.index < nextBlock[i]) {
+         if (end[0].length !== run.length) continue;
++        onCodeSpan?.(i + run.length, end.index);
+         protect(i, closeTicks.lastIndex); i = closeTicks.lastIndex - 1; found = true; break;
+       }
