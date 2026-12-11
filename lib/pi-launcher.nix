@@ -15,13 +15,16 @@ let
       modules = [
         piModule
         {
-          options = lib.genAttrs [ "home" "xdg" ] (
-            _:
-            lib.mkOption {
-              type = lib.types.attrs;
-              default = { };
-            }
-          );
+          options = {
+            # Merge files by path so both the Pi and shared skills modules contribute.
+            home = {
+              file = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; };
+              homeDirectory = lib.mkOption { type = lib.types.str; };
+              packages = lib.mkOption { type = lib.types.listOf lib.types.package; };
+              activation = lib.mkOption { type = lib.types.attrs; };
+            };
+            xdg = lib.mkOption { type = lib.types.attrs; };
+          };
           config = {
             # The permission engine expands ~ at runtime; no builder home in the profile.
             home.homeDirectory = "~";
@@ -43,6 +46,7 @@ pkgs.writeShellApplication {
     if [[ ! -e "$agent_dir/keybindings.json" && ! -L "$agent_dir/keybindings.json" ]]; then
       install -m 0600 ${keybindings} "$agent_dir/keybindings.json"
     fi
+    ${pkgs.bash}/bin/bash ${./sync-skill-links.sh} ${profile.home.file.".agents/skills".source} refresh
     # Pi runs skill commands through its shell, which sees only this PATH.
     export PATH=${lib.makeBinPath toolPackages}''${PATH:+:$PATH}
     exec ${lib.getExe profile.programs.pi.coding-agent.installedPackage} "$@"

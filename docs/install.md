@@ -32,3 +32,9 @@ matching `programs` option. Keep `agent-skills` for the shared configuration.
 
 Rebuild your Home Manager configuration, then launch the agents by name. This
 flake supports x86-64 and ARM64 Linux and Apple Silicon macOS.
+
+If Home Manager owns `~/.agents/skills`, update the `agent-skills` input and
+rebuild Home Manager before trying a newer standalone Pi launcher. Pi also
+discovers that global tree; mixing revisions can load the old skill first.
+Standalone launchers leave the Home Manager symlink alone. In an ordinary
+skills directory they refresh or retire their own links, not your custom skills.

@@ -1018,6 +1018,24 @@
                 touch $out
               '';
 
+          launcher-skill-upgrades =
+            let
+              previous = pkgs.runCommand "agent-skills-tree" { } ''
+                mkdir -p $out/{avoid-ai-writing,prose-craft}
+                touch $out/{avoid-ai-writing,prose-craft}/SKILL.md
+              '';
+              launchers = with self.packages.${system}; [
+                claude
+                agy
+                codex
+                pi
+              ];
+            in
+            pkgs.runCommand "launcher-skill-upgrades" { } ''
+              ${pkgs.bash}/bin/bash ${./tests/launcher-skill-upgrades.sh} ${previous} ${lib.escapeShellArgs (map lib.getExe launchers)}
+              touch $out
+            '';
+
           agent-launchers =
             pkgs.runCommand "agent-launchers-test"
               {
