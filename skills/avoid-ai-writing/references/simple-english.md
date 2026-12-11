@@ -26,7 +26,7 @@ The mechanical rules ship as a [Vale](https://vale.sh) style. Vale is markup-awa
 ```bash
 lint-prose --english descriptive README.md              # descriptive text: 25-word limit
 lint-prose --english procedural runbook.md  # instructions: 20-word limit, condition first
-lint-prose --english strict docs/*.md           # everything, escalated
+lint-prose --english strict docs/*.md           # stricter checks, 20-word limit
 lint-prose --english descriptive --json docs/*.md    # machine-readable
 ```
 
