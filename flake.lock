@@ -403,11 +403,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797238349,
-        "narHash": "sha256-MH7OpZCazM3cNNctceAV9GmKeWAastiHmnZKJ8QN80w=",
+        "lastModified": 1797243580,
+        "narHash": "sha256-/UBfos8nrS1w+MWQBXFmBm+M/hHJGMW56OYsQwTlRiY=",
         "owner": "joegoldin",
         "repo": "pi-nix",
-        "rev": "98a230939d6dd5fe2e836263007dbadccfa14952",
+        "rev": "8732f088cc804ea5ffa9f65c490273ad8ae7af3a",
         "type": "github"
       },
       "original": {
