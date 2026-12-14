@@ -61,7 +61,8 @@ the server to test a live session.
 
 For authorized Pi collaboration, follow `pi-peer-sessions`. Its Intercom `spawn`
 action opens ordinary Pi beside the caller without taking focus and returns the
-Pi session ID and Rex block. Send the brief to the Pi ID, not the block. Use
+Pi session ID and Rex block. With a recorded launch grant, pass `grant` so the
+worker claims it. Send the brief to the Pi ID, not the block. Use
 Intercom `stop` for a disposable child of this live parent, not `block.close`.
 Each worker keeps its normal permissions.
 
