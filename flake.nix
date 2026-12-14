@@ -1064,7 +1064,8 @@
               ${pi} --version
               test ! -e "$HOME/.pi/agent-skills"
               jq -e '
-                .sentinel == true and .defaultModel == "gpt-6.2-sol" and .tuiMode == "fullscreen"
+                .sentinel == true and .defaultModel == "gpt-6.3-astra" and .tuiMode == "fullscreen"
+                and (.enabledModels | index("openai/gpt-6.3-astra") != null and all(startswith("openai/gpt-6.2-") | not))
                 and .chatView == "full" and .chatShortcut == "alt+shift+c"
                 and (.extensions | index("-builtin:mcp") != null)
                 and (.packages | any(endswith("-agent-skills-pi-complete")))
@@ -1082,7 +1083,7 @@
 
               export PI_CODING_AGENT_DIR="$HOME/custom-pi"
               ${pi} --version
-              jq -e '.defaultModel == "gpt-6.2-sol"' "$PI_CODING_AGENT_DIR/settings.json"
+              jq -e '.defaultModel == "gpt-6.3-astra"' "$PI_CODING_AGENT_DIR/settings.json"
               cmp "$profile/keybindings.json" "$PI_CODING_AGENT_DIR/keybindings.json"
               touch "$out"
             '';

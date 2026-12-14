@@ -111,13 +111,12 @@ in
       settings = lib.mkBefore {
         # The OpenAI provider offers Sign in with ChatGPT.
         defaultProvider = "openai";
-        defaultModel = "gpt-6.2-sol";
+        defaultModel = "gpt-6.3-astra";
         # Ctrl+P cycles only these; /model still lists every provider. Exact
         # references, because a glob such as `openai/*` is also checked against
         # bare model IDs and so matches OpenRouter's `openai/gpt-…` models.
         enabledModels = [
-          "openai/gpt-6.2-astra"
-          "openai/gpt-6.2-sol"
+          "openai/gpt-6.3-astra"
           "openai/gpt-6-luna"
           "cerebras/qwen-3.8-27b"
           "synthetic/hf:zai-org/GLM-5.3"
