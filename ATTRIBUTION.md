@@ -84,7 +84,9 @@ parameter JSON files, multi-view rendering) without copying upstream code.
 
 ## Avoid AI Writing Skill + Detector
 
-The editorial catalog in `skills/avoid-ai-writing/` was adapted from [conorbronsdon/avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) v3.10.0. The `lint-prose` package now uses the detector, preservation ranges, house mechanics and generated Vale styles from [v3.41.0](https://github.com/conorbronsdon/avoid-ai-writing/releases/tag/v3.41.0). Both the CLI and web upload ship the upstream MIT license (Copyright © 2026 Conor Bronsdon).
+The editorial catalog in `skills/avoid-ai-writing/` was adapted from [conorbronsdon/avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) v3.10.0. The `lint-prose` package now uses the detector, house mechanics and generated Vale styles from [v3.41.0](https://github.com/conorbronsdon/avoid-ai-writing/releases/tag/v3.41.0). Both the CLI and web upload ship the upstream MIT license (Copyright © 2026 Conor Bronsdon).
+
+Both distributions include [commonmark.js 0.31.2](https://github.com/commonmark/commonmark.js), copyright John MacFarlane. The bundled parser identifies quoted and coded blocks by their source lines. Its BSD-2-Clause license and accompanying notices ship as `LICENSE.commonmark`.
 
 Upstream credits its own pattern research to Pangram Labs, Wikipedia's "Signs of
 AI writing," [blader/humanizer](https://github.com/blader/humanizer),

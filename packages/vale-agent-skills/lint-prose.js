@@ -7,7 +7,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { parseArgs } = require('node:util');
 const detector = require('./patterns.js');
-const { protectedRegions } = require('./validate.js');
+const { Parser } = require('./commonmark.js');
 const { markdownProse } = require('./markdown-prose.js');
 const { check: checkMechanics } = require('./check-style.js');
 
@@ -43,12 +43,19 @@ const norm = s => s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/
 
 function maskExamples(text) {
   // Raw Vale rules see source markup. Hide example blocks, but keep real URLs.
-  const chars = text.split('');
-  for (const { kind, start, end } of protectedRegions(text)) {
-    if (!['frontmatter','fenced-code','blockquote'].includes(kind)) continue;
-    for (let i = start; i < end; i++) if (chars[i] !== '\n') chars[i] = ' ';
+  const body = text.replace(/^---\n[\s\S]*?\n---(?=\n|$)/, yaml => yaml.replace(/[^\n]/g, ' '));
+  const lines = body.split('\n');
+  const walker = new Parser().parse(body).walker();
+  for (let event; (event = walker.next());) {
+    const { node, entering } = event;
+    if (!entering || !['block_quote','code_block'].includes(node.type)) continue;
+    // CommonMark resolves lazy quote continuations and indentation inside lists.
+    // Blank whole lines rather than shifting findings that follow the example.
+    const [[first], [last]] = node.sourcepos;
+    lines.fill('', first - 1, last);
+    if (node.type === 'block_quote') walker.resumeAt(node, false);
   }
-  const blocks = chars.join('');
+  const blocks = lines.join('\n');
   if (!blocks.includes('`')) return blocks;
   // Blanking inline code at a line's start makes the following prose indented
   // code in Vale. Keep delimiters and column widths, not the example's words.
@@ -71,13 +78,12 @@ function review(file, label, text, options, mechanics) {
     const { hard, advisory, warnings } = checkMechanics(text, mechanics);
     if (warnings.length) throw Error(`invalid house mechanics: ${warnings.map(w => w.detail).join(', ')}`);
     for (const [level, items] of [['error', hard], ['suggestion', advisory]]) {
-      for (const { rule, line, detail } of items) findings.push({ rule: `House.${rule}`, level, line, message: [rule.replaceAll('-', ' '), detail].filter(Boolean).join(': ') });
+      for (const { rule, line, column, detail } of items) findings.push({ rule: `House.${rule}`, level, line, column, message: [rule.replaceAll('-', ' '), detail].filter(Boolean).join(': ') });
     }
   }
   const matches = new Set();
   const located = new Set();
   const phrasesByLine = new Map();
-  const trackingParams = new Set();
   const alerts = [];
   if (!portable) {
     const profiles = ['avoid-ai'];
@@ -97,7 +103,6 @@ function review(file, label, text, options, mechanics) {
     for (const a of alerts) {
       const match = norm(a.Match);
       if (a.Check.startsWith('AvoidAI')) matches.add(match);
-      if (a.Check === 'AvoidAI.TrackingParams') trackingParams.add(match);
       const phrase = phraseRules.test(a.Check);
       const [start, end] = a.Span;
       const key = [phrase ? 'phrase' : a.Check, a.Line, start, match].join(':');
@@ -110,7 +115,9 @@ function review(file, label, text, options, mechanics) {
         spans.push(a.Span);
         phrasesByLine.set(a.Line, spans);
       }
-      if (findings.some(f => f.line === a.Line && (houseOwners[a.Check] || []).some(h => f.rule === `House.${h}`))) continue;
+      if (findings.some(f => f.line === a.Line && (f.column === undefined || f.column === start)
+          && (a.Check !== 'AvoidAI.EmDash' || match === '—')
+          && (houseOwners[a.Check] || []).some(h => f.rule === `House.${h}`))) continue;
       findings.push({ rule: a.Check, level: a.Severity, line: a.Line, column: start, message: a.Message });
     }
   }
@@ -123,10 +130,8 @@ function review(file, label, text, options, mechanics) {
   const seen = new Set();
   for (const i of result.issues) {
     const sample = norm(i.text);
-    // Detector samples include the query delimiter and can stop partway
-    // through a domain. Only defer if Vale owns this parameter's value.
-    if (i.type === 'ai-utm-source' && [...trackingParams].some(param =>
-      param.startsWith(sample.slice(1)) && text.slice(i.index + 1, i.index + 1 + param.length).toLowerCase() === param)) continue;
+    // Vale locates the parameter; the detector sample also includes '?' or '&'.
+    if (i.type === 'ai-utm-source' && matches.has(sample.slice(1))) continue;
     const key = `${i.type}:${sample}`;
     const owners = i.type === 'uniformity' ? [/paragraph/i.test(i.text) ? 'ParagraphUniformity' : 'SentenceUniformity'] : documentRules[i.type] || [];
     if (seen.has(key) || matches.has(sample) || owners.some(name => findings.some(f => f.rule === `AvoidAI.${name}`))) continue;

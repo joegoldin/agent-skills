@@ -30,6 +30,30 @@ try {
   const protectedText = '```md\nDelve into the tapestry. https://example.org/?utm_source=chatgpt.com\n```\n\n> Great question!\n';
   assert.deepEqual(JSON.parse(run(['--json','-'], protectedText))[0].findings, []);
   const report = (input, args = [], code = 0) => JSON.parse(run([...args,'--json','-'], input, code))[0];
+  const tracked = 'https://example.org/?utm_source=chatgpt.com';
+  for (const example of [`    ${tracked}`, `\t${tracked}`, `> This is a quote\nGreat question! ${tracked}`]) {
+    assert.deepEqual(report(example, ['--check']).findings, []);
+    const findings = report(`${example}\n\nGreat question!`, ['--check'], 1).findings;
+    assert.deepEqual(findings.map(f => [f.rule, f.line]), [['AvoidAI.Sycophancy', example.split('\n').length + 2]]);
+  }
+  // A list continuation is not an indented code example. A heading ends a lazy quote.
+  for (const input of [`- A list item\n    ${tracked}`, '> Quote\n# Great question!']) {
+    assert(report(input, ['--check'], 1).findings.some(f => f.line === 2 && f.level === 'error'));
+  }
+  const abbrevStyle = join(dir, 'abbreviations.json');
+  for (const [setting, text, col, kept] of [
+    ['never', 'Use e.g. a file via the shell.', 5, 17],
+    ['parentheses', '🚀 `x` (e.g. this) or e.g. that.', 22, 8],
+  ]) {
+    writeFileSync(abbrevStyle, JSON.stringify({ mechanics: { latinAbbrev: setting } }));
+    const findings = report(text, ['--english','strict','--style',abbrevStyle]).findings;
+    assert.deepEqual(findings.filter(f => f.rule.startsWith('House.latin-abbrev')).map(f => f.column), [col]);
+    assert.deepEqual(findings.filter(f => f.rule === 'SimpleEnglish.LatinAbbrev').map(f => f.column), [kept]);
+  }
+  writeFileSync(abbrevStyle, JSON.stringify({ mechanics: { emDash: 'never' } }));
+  const dashes = report('A — B -- C.', ['--style',abbrevStyle]).findings;
+  assert.deepEqual(dashes.filter(f => f.rule === 'AvoidAI.EmDash').map(f => f.column), [6]);
+  assert.equal(dashes.filter(f => f.rule === 'House.em-dash-not-allowed').length, 1);
   const afterCode = report('`Delve` Great question!\n', ['--check'], 1);
   assert.deepEqual(afterCode.findings.map(f => [f.rule, f.column]), [['AvoidAI.Sycophancy', 9]]);
   for (const span of ['`   `', '`✨🪐`', '``x ` Great question! `y``']) {
@@ -47,6 +71,17 @@ try {
   assert.equal(urls.filter(f => f.rule === 'AvoidAI.TrackingParams').length, 2);
   assert.deepEqual(urls.filter(f => f.rule === 'Detector.ai-utm-source').map(f => f.message.split(':')[0]), ['?utm_source=grok']);
   assert.equal(report(links, ['--portable']).findings.filter(f => f.rule === 'Detector.ai-utm-source').length, 3);
+
+  const source = query => `Read the full report on this page for the dataset and its sources: https://example.org/${query}`;
+  for (const args of [[], ['--portable']]) {
+    const tracking = query => report(source(query), args).findings.filter(f => /TrackingParams|ai-utm-source/.test(f.rule));
+    for (const query of ['?utm_source=openaid','?my_utm_source=openai','?utm_source=openai.example','?utm_source=openai%20data']) {
+      assert.deepEqual(tracking(query), [], query);
+    }
+    for (const query of ['?utm_source=openai&lang=en','?lang=en&utm_source=chatgpt.com#notes']) {
+      assert.equal(tracking(query).length, 1, query);
+    }
+  }
 
   const words = 'The server stores a local copy of the configuration file so the next process can read it before it opens the database on the new host'.split(' ');
   for (const [args, limit, rule] of [

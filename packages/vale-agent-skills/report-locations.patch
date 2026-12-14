@@ -1,0 +1,36 @@
+--- a/scripts/check-style.js
++++ b/scripts/check-style.js
+@@ -80,3 +80,3 @@
+-  const { prose, paraBreak } = markdownProse(text);
++  const { prose, paraBreak, masked } = markdownProse(text);
+   const punctuationProse = m.colons === 'never' || m.semicolons === 'never'
+     ? markdownProse(text, { preservePunctuationEscapes: true }).prose : prose;
+@@ -111,13 +111,15 @@
+     // document. That trades an unbounded silent false negative for a paragraph-wide one.
+     let depth = 0;
+-    prose.forEach((l, i) => {
++    // The offset-stable mask keeps columns in the original Markdown.
++    masked.split('\n').forEach((l, i) => {
+       if (paraBreak[i]) { depth = 0; return; }
+       const re = /\b(e\.g\.|i\.e\.)/gi;
+       let mm;
+       while ((mm = re.exec(l)) !== null) {
+-        if (m.latinAbbrev === 'never') { hard.push({ line: i + 1, rule: 'latin-abbrev-not-allowed' }); continue; }
++        const column = [...l.slice(0, mm.index)].length + 1;
++        if (m.latinAbbrev === 'never') { hard.push({ line: i + 1, column, rule: 'latin-abbrev-not-allowed' }); continue; }
+         const before = l.slice(0, mm.index);
+         const at = depth + (before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length;
+-        if (at <= 0) hard.push({ line: i + 1, rule: 'latin-abbrev-outside-parens' });
++        if (at <= 0) hard.push({ line: i + 1, column, rule: 'latin-abbrev-outside-parens' });
+       }
+       depth = Math.max(0, depth + (l.match(/\(/g) || []).length - (l.match(/\)/g) || []).length);
+--- a/detector/patterns.js
++++ b/detector/patterns.js
+@@ -895,5 +895,5 @@
+   // generate. Survives copy-paste even when nothing else does.
+   const AI_UTM_SOURCE = [
+-    /[?&]utm_source=(?:chatgpt|openai|copilot|claude|grok|gemini|perplexity)(?:\.com|\.ai)?\b/gi,
+-    /[?&]referrer=(?:chatgpt|copilot|grok|claude|gemini|perplexity)\.(?:com|ai)\b/gi,
++    /[?&]utm_source=(?:gemini\.google\.com|(?:chatgpt|openai|copilot|claude|grok|gemini|perplexity)(?:\.com|\.ai)?)(?=$|[&#\s<>"'\])]|[.,;:!?](?=$|\s))/gi,
++    /[?&]referrer=(?:chatgpt|copilot|grok|claude|gemini|perplexity)\.(?:com|ai)(?=$|[&#\s<>"'\])]|[.,;:!?](?=$|\s))/gi,
+   ];

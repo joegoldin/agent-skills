@@ -6,4 +6,4 @@ level: error
 nonword: true
 scope: raw
 raw:
-  - '(?i)(?:utm_source=(?:chatgpt\.com|openai(?:\.com)?|copilot\.com|claude\.ai|perplexity\.ai|gemini\.google\.com)|referrer=grok\.com)'
+  - '(?i)(?<=[?&])(?:utm_source=(?:chatgpt\.com|openai(?:\.com)?|copilot\.com|claude\.ai|perplexity\.ai|gemini\.google\.com)|referrer=grok\.com)(?=$|[&#\s<>"''\])]|[.,;:!?](?=$|\s))'
