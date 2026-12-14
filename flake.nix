@@ -1,5 +1,5 @@
 {
-  description = "Agent skills, commands, and hooks for Claude, Antigravity, and Codex";
+  description = "Agent skills, commands, and hooks for Pi, Claude Code, Antigravity CLI, and Codex";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";

@@ -15,17 +15,17 @@ matching `programs` option. Keep `agent-skills` for the shared configuration.
 {
   imports = with inputs.agent-skills.homeManagerModules; [
     agent-skills
+    pi
     claude
     antigravity
     codex
-    pi
   ];
 
   programs = {
+    pi.coding-agent.enable = true;
     claude-nix.enable = true;
     antigravity-cli-nix.enable = true;
     codex-nix.enable = true;
-    pi.coding-agent.enable = true;
   };
 }
 ```

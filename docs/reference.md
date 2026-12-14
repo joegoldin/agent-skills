@@ -1,5 +1,7 @@
 # Runtime and repository reference
 
+## Launcher commands
+
 To put all four launchers on `PATH` for one shell:
 
 ```fish
@@ -24,7 +26,7 @@ model, effort, approvals, and sandbox defaults. You can override these defaults
 in your own module. Antigravity manages its own notifications.
 See [the shared options](../modules/agent-skills.nix),
 [the Pi profile](../modules/pi-profile.nix), and the
-[pi-nix README](https://github.com/joegoldin/pi-nix#readme) for Pi's base options.
+[pi-nix module declarations](https://github.com/joegoldin/pi-nix/blob/master/coding-agent/extra-options.nix) for Pi’s base options.
 
 ## How Pi invokes skills
 

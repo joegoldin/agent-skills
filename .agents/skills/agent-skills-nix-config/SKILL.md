@@ -1,24 +1,24 @@
 ---
 name: agent-skills-nix-config
-description: Build contract and release flow for the agent-skills Nix repository, plus each runtime's Home Manager settings (Claude Code, Codex, Antigravity, Pi). Use when changing skill packaging, sidecars, subagents, or how a runtime is configured through Nix.
+description: Build contract and release flow for the agent-skills Nix repository, plus each runtime's Home Manager settings (Pi, Claude Code, Codex, Antigravity). Use when changing skill packaging, sidecars, subagents, or how a runtime is configured through Nix.
 ---
 
 # Agent Skills Nix Configuration
 
-This repository is the source of truth for skills shared by Claude Code,
-Codex, Antigravity CLI, and Pi. For authoring, use
+This repository is the source of truth for skills shared by Pi, Claude Code,
+Codex, and Antigravity CLI. For authoring, use
 [writing-agent-skills](../writing-agent-skills/SKILL.md); this skill covers packaging.
 
 For one runtime's settings, permissions, hooks and Home Manager options, read
 its reference:
 
+- Pi: `modules/pi-profile.nix` sets Pi defaults and credential prompts.
+  `modules/auto-mode-policy.nix` holds shared classifier policy. The dotfiles
+  enable the profile in `modules/ai/pi.nix`.
 - [references/claude.md](references/claude.md): Claude Code through `claude-nix`
 - [references/codex.md](references/codex.md): Codex through `codex-nix`
 - [references/antigravity.md](references/antigravity.md): Antigravity CLI
   through `antigravity-cli-nix`
-- Pi: `modules/pi-profile.nix` sets Pi defaults and credential prompts.
-  `modules/auto-mode-policy.nix` holds shared classifier policy. The dotfiles
-  enable the profile in `modules/ai/pi.nix`.
 
 ## Source Layout
 
@@ -49,7 +49,7 @@ central registry entry is needed.
 - No empty `allowed-tools` value
 - Plain command names rather than Nix store paths
 
-Claude Code and Pi receive the shared skill derivation. Codex and Antigravity
+Pi and Claude Code receive the shared skill derivation. Codex and Antigravity
 receive the fields their builders model. Put behavior required by every target
 in the body rather than a runtime-specific frontmatter field.
 
@@ -65,7 +65,7 @@ allowed keys are:
 - `mcpServers`
 - `lspServers`
 
-The sidecar may be an attribute set or a function accepting a subset of
+The sidecar can be an attribute set or a function accepting a subset of
 `{ pkgs, lib }`. Reference nixpkgs packages directly. For a package under this
 repository's `packages/`, use:
 
@@ -104,10 +104,10 @@ nix flake check
 Build individual target plugins when changing target conversion or layout:
 
 ```sh
+nix build .#pi-plugin
 nix build .#claude-plugin
 nix build .#codex-plugin
 nix build .#antigravity-plugin
-nix build .#pi-plugin
 ```
 
 To try a change before release, build the requested host against the working
@@ -121,6 +121,4 @@ nix build --no-link --override-input agent-skills git+file://$HOME/Development/a
 
 ## Release and apply
 
-Check for `.jj/` before choosing jj or Git. Publish the tested revision first;
-then update only the `agent-skills` input in the dotfiles checkout. Commit,
-push, and activate only the steps the user requested.
+Check for `.jj/` before choosing jj or Git. For a skills-only change, publish the tested revision before updating the `agent-skills` input in dotfiles. If the change needs a new Pi runtime, publish pi-nix first and pin it here. Dotfiles overrides the nested Pi input URL, so update both `agent-skills` and `agent-skills/pi-nix` there and check the resulting revisions. Build the host before switching it. Commit, push, and activate only the steps the user requested.
