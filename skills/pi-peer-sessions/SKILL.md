@@ -115,9 +115,7 @@ user once. If declined, tell the worker and do not ask again. A clarification
 may point to scope already granted; it never creates any.
 
 The requester owns integration and checks consequential claims against the
-returned changes and evidence. If the requester shares a Markdown checklist,
-peers report against their assigned items and the requester updates the file.
-Keep peer-only detail with the peer; don't mirror it in the shared checklist.
+returned changes and evidence. Report outcomes and blockers, not every intermediate step.
 Done means the contribution is checked or its blocker recorded. For completion
 signals, ask-to-quit and opt-in automatic cleanup, read
 [references/completion.md](references/completion.md). A spawned worker reports to

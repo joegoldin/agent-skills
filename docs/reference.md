@@ -15,9 +15,8 @@ Run `pi`, `claude`, `agy`, or `codex` in that shell. To pass arguments through
 setup, credentials, and host-specific rules stay in dotfiles.
 
 The Pi launcher starts in fullscreen. Press `?` at an empty prompt for its
-shortcut guide. Use `/todos` to open the worktree checklist in Rex, `/jobs`
-to inspect a background job’s log, and `/result` to revisit a saved work
-report. The [Pi interface guide](https://github.com/joegoldin/pi-nix/blob/master/docs/INTERFACE.md)
+shortcut guide. Use `/jobs` to inspect a background job’s log, and `/result` to revisit a
+saved work report. The [Pi interface guide](https://github.com/joegoldin/pi-nix/blob/master/docs/INTERFACE.md)
 explains why a completed job is not necessarily a successful result.
 
 The Claude module sets the skill listing budget, and the Codex module sets the
@@ -35,5 +34,5 @@ See [the shared options](../modules/agent-skills.nix),
   separately packaged plugins such as [temporal](../plugins/temporal/README.md),
   which gives agents timestamps during a session.
 - [`packages/`](../packages/) holds helper programs some skills use, including
-  [`lint-prose`](../packages/vale-agent-skills/README.md) and `checklist-view`. [`ATTRIBUTION.md`](../ATTRIBUTION.md)
+  [`lint-prose`](../packages/vale-agent-skills/README.md). [`ATTRIBUTION.md`](../ATTRIBUTION.md)
   credits the projects this collection draws from.

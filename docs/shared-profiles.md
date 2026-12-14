@@ -2,8 +2,8 @@
 
 I keep my agent workflows here so I can switch between Claude Code, Antigravity
 CLI, Codex, and Pi without teaching each one how I work. The same instructions
-for handling a GitHub review thread, keeping a checklist in Rex, or editing a
-paragraph are packaged in each agent's format.
+for handling a GitHub review thread or editing a paragraph are packaged in each
+agent's format.
 
 The shared module manages `~/.agents/skills`, puts the commands skills rely on
 (such as `re-shell`, `figr` and `pxd`) on your PATH, and translates

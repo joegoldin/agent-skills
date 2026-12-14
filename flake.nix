@@ -277,7 +277,6 @@
           prompt-shared = pkgs.writeText "agent-skills-shared-prompt.md" sharedPromptText;
           prompt-pi = pkgs.writeText "agent-skills-pi-SYSTEM.md" piPromptText;
           lint-prose = lintProse;
-          checklist-view = pkgs.callPackage ./packages/checklist-view { };
           claude = mkLauncher "claude" {
             command = "claude";
             program = "claude-nix";
@@ -919,7 +918,8 @@
                   ${piTree}/extensions/agent-skills-session-start.ts
 
                 bun ${./tests/pi-terminal-context.mjs} ${piTree}/extensions/agent-skills-session-start.ts
-                bun ${./tests/pi-todos.mjs} ${piTree}/extensions/todos.ts
+                test ! -e ${piTree}/extensions/todos.ts
+                test ! -e ${piTree}/skills/markdown-checklists
 
                 # Only type imports — a value import from @earendil-works
                 # would fail to resolve from a /nix/store path.
@@ -1346,24 +1346,6 @@
                 cp "$summaryPath" $out
               '';
 
-          checklist-view =
-            pkgs.runCommand "checklist-view-test"
-              {
-                nativeBuildInputs = [
-                  pkgs.python3
-                  pkgs.tmux
-                ];
-              }
-              ''
-                export HOME="$TMPDIR"
-                python3 ${./tests/checklist-navigation.py} ${./packages/checklist-view/checklist-visit.py}
-                python3 ${./tests/checklist-placement.py} ${./packages/checklist-view/checklist-open.py}
-                python3 ${self.packages.${system}.checklist-view.src}/tests/terminal.py ${
-                  lib.getExe self.packages.${system}.checklist-view
-                }
-                touch "$out"
-              '';
-
           # Exercise the combined CLI and its pinned upstream engines.
           lint-prose = pkgs.callPackage ./packages/vale-agent-skills { };
         }
@@ -1519,9 +1501,6 @@
             # Ordinary peer Pi sessions load the same packages and permission
             # system through settings. No child-specific extension list or
             # cross-session permission routing is needed.
-            programs.pi.coding-agent.environment.PI_CHECKLIST_VIEWER.value =
-              lib.getExe
-                self.packages.${pkgs.stdenv.hostPlatform.system}.checklist-view;
             programs.pi.coding-agent.settings.packages =
               map toString piPackages
               ++ lib.optional config.programs.pi.coding-agent.autoMode.enable (
