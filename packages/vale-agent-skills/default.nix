@@ -24,6 +24,7 @@ let
     # Test the same parser, detector and house-checker code that both CLIs ship.
     patch -d $out/scripts -p1 < ${./markdown-code-spans.patch}
     patch -d $out -p1 < ${./report-locations.patch}
+    patch -d $out -p1 < ${./detector-scaling.patch}
   '';
   # The standalone bundle works offline in both Node and the web upload.
   commonmark = fetchurl {

@@ -1,0 +1,101 @@
+--- a/detector/patterns.test.js
++++ b/detector/patterns.test.js
+@@ -41,20 +41,29 @@
+  * regression then passes whenever the machine is fast enough to stay under it.
+  */
+ function timeScaling(build, base, options) {
+-  const measure = (n, batch) => {
+-    const text = build(n);
+-    let best = Infinity;
+-    for (let run = 0; run < 3; run += 1) {
+-      const started = performance.now();
+-      for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(text, options);
+-      best = Math.min(best, performance.now() - started);
+-    }
+-    return best;
++  // Measure CPU work, not time waiting for other builds on a busy machine.
++  // Include runtime helper threads (GC and compilation) in the measurement.
++  const smallText = build(base);
++  const largeText = build(4 * base);
++  const measure = (text, batch) => {
++    const start = process.cpuUsage();
++    for (let i = 0; i < batch; i += 1) AIDetector.analyzeText(text, options);
++    const elapsed = process.cpuUsage(start);
++    return (elapsed.user + elapsed.system) / 1000;
+   };
+-
+-  const single = Math.max(measure(base, 1), 0.05);
++  // Warm both code paths before calibrating, then sample them together so
++  // that one size doesn't pay for all of the JIT warmup or heap growth.
++  measure(smallText, 1);
++  measure(largeText, 1);
++  const single = Math.max(measure(smallText, 1), 0.05);
+   const batch = Math.min(2000, Math.max(1, Math.ceil(20 / single)));
+-  return { small: measure(base, batch), large: measure(base * 4, batch), batch };
++  let small = Infinity;
++  let large = Infinity;
++  for (let run = 0; run < 3; run += 1) {
++    small = Math.min(small, measure(smallText, batch));
++    large = Math.min(large, measure(largeText, batch));
++  }
++  return { small, large, batch };
+ }
+ 
+ console.log('Detector fixtures');
+@@ -4498,43 +4507,15 @@
+ });
+ 
+ test('#260: punctuation-prefix analysis scales without rescanning each suffix', () => {
+-  const timeFor = (n, ending) => {
+-    const text = '.!?'.repeat(n) + ' We must delve into it and then keep going for a good while longer' + ending;
+-    let best = Infinity;
+-    for (let run = 0; run < 3; run += 1) {
+-      const start = performance.now();
+-      AIDetector.analyzeText(text, { sourceMode: 'plain' });
+-      best = Math.min(best, performance.now() - start);
+-    }
+-    return best;
+-  };
+   for (const ending of ['', '.']) {
+-    // Cover both the trailing-fragment fallback and a later terminator. The
+-    // sizes keep the small run well above timer noise: at 3000 prefixes it
+-    // measured 6 ms on a CI runner and the ratio read 8x on a linear scan.
+-    timeFor(100, ending);
+-    const small = Math.max(timeFor(20000, ending), 20);
+-    const large = timeFor(80000, ending);
++    const build = (n) => '.!?'.repeat(n) + ' We must delve into it and then keep going for a good while longer' + ending;
++    const { small, large } = timeScaling(build, 20000, { sourceMode: 'plain' });
+     assert.ok(large < small * 8,
+       `punctuation prefix (${JSON.stringify(ending)}): 4x input took ${(large / small).toFixed(1)}x time (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`);
+   }
+ });
+ 
+ test('#235: analysis time grows linearly on whitespace-heavy input', () => {
+-  // Ratio, not budget: a linear scan takes about 4x longer on 4x the input;
+-  // the quadratic regexes this replaces took about 16x. The floor keeps
+-  // timer noise on a fast machine from turning a few milliseconds into a
+-  // meaningless ratio.
+-  const timeFor = (build) => {
+-    let best = Infinity;
+-    for (let run = 0; run < 3; run += 1) {
+-      const text = build();
+-      const started = performance.now();
+-      AIDetector.analyzeText(text, { sourceMode: text.startsWith('<!--') ? 'rendered-markdown' : 'plain' });
+-      best = Math.min(best, performance.now() - started);
+-    }
+-    return best;
+-  };
+   const cases = [
+     ['trailing whitespace, no terminator', (n) => `${' '.repeat(n)}one two three four five six seven eight nine ten`],
+     ['blank-line run before prose', (n) => `${'\n'.repeat(n)}Interesting part: it still works. Another sentence follows here.`],
+@@ -4542,8 +4523,8 @@
+     ['masked HTML comments before a terminated sentence', (n) => `${'<!-- x -->\n'.repeat(n / 10)}one two three four five six seven eight nine ten. Then more.`],
+   ];
+   for (const [name, build] of cases) {
+-    const small = Math.max(timeFor(() => build(40000)), 15);
+-    const large = timeFor(() => build(160000));
++    const sourceMode = build(40).startsWith('<!--') ? 'rendered-markdown' : 'plain';
++    const { small, large } = timeScaling(build, 40000, { sourceMode });
+     assert.ok(
+       large < small * 8,
+       `${name}: 4x input took ${(large / small).toFixed(1)}x longer (${small.toFixed(1)}ms vs ${large.toFixed(1)}ms)`,
