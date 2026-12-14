@@ -35,7 +35,7 @@ try {
     assert.equal(commands.filter(command => command.name === `skill:${name}`).length, 1);
     assert(!commands.some(command => command.name === name));
   }
-  const host = { session, settingsManager: { getEnableSkillCommands: () => true }, sessionManager: { getCwd: () => dir }, skillCommands: new Map(), prefixAutocompleteDescription: value => value };
+  const host = { session, settingsManager: { getEnableSkillCommands: () => true, getRemoteControlEnabled: () => false }, sessionManager: { getCwd: () => dir }, skillCommands: new Map(), prefixAutocompleteDescription: value => value };
   const provider = InteractiveMode.prototype.createBaseAutocompleteProvider.call(host);
   const names = (await provider.getSuggestions(["/dotfiles"], 0, 9, { signal: new AbortController().signal })).items.map(item => item.value);
   assert(names.includes("skill:dotfiles-update"));
