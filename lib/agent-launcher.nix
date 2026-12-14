@@ -97,13 +97,7 @@ pkgs.writeShellApplication {
         ln -s "$source" "$destination"
       fi
     }
-    # Install individual skills so an existing user skill directory is usable.
-    skill_dir="$HOME/.agents/skills"
-    if [[ ! -L "$skill_dir" ]]; then
-      for skill in ${skills}/*; do
-        link_profile_file "$skill" "$skill_dir/''${skill##*/}"
-      done
-    fi
+    ${pkgs.bash}/bin/bash ${./sync-skill-links.sh} ${skills} install
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList linkFile files)}
     ${activationText}
     ${afterActivation homeMarker}

@@ -1,0 +1,6 @@
+extends: existence
+message: "Unexpected character inside a Latin word ('%s'). Check the spelling before changing it."
+level: suggestion
+nonword: true
+raw:
+  - '(?i)[a-z](?:[\x{200B}-\x{200D}\x{FEFF}\x{2060}]|[аеорсхуіαο])[a-z]'
