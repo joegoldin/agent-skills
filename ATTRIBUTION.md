@@ -10,7 +10,7 @@ The following skills are derived from [obra/superpowers](https://github.com/obra
 - subagent-driven-development (including the reviewer brief from requesting-code-review)
 - systematic-debugging
 - test-driven-development
-- writing-skills
+- writing-agent-skills (repository-local adaptation of writing-skills)
 
 These skills are adapted from their originals. The workflows (red-green-refactor,
 root-cause debugging, plan execution through subagents with per-task review,
@@ -24,7 +24,7 @@ current models:
   `skill-style` flake check holds these rules.
 - **Removed.** `executing-plans` (subagent-driven-development covers running a
   plan without subagents) and `verification-before-completion` (the reporting
-  rules in `prompt/shared` cover it). writing-skills drops upstream's
+  rules in `prompt/shared` cover it). The authoring skill drops upstream's
   persuasion-principles, the vendored Anthropic best-practices copy and the
   graphviz helpers, and replaces testing-skills-with-subagents with a shorter
   `testing.md`.
@@ -54,11 +54,6 @@ See the superpowers repository for the original versions.
   customized port of [bradautomates/claude-video](https://github.com/bradautomates/claude-video)
   (MIT License). The skill itself is original; the CLI it drives is the port.
 
-- **pixeldrain** — pairs with the `pxd` CLI in `packages/pxd/` (original to this
-  repo). The skill prose and the CLI are both original; only the underlying
-  pixeldrain.com HTTP API is third-party. API documentation:
-  https://pixeldrain.com/api
-
 - **gh-stack** — synthesized from the official agent skill and documentation
   shipped in [github/gh-stack](https://github.com/github/gh-stack) (MIT License),
   at upstream **v0.1.0**. Upstream's `skills/gh-stack/` (`SKILL.md`,
@@ -68,7 +63,7 @@ See the superpowers repository for the original versions.
   are consolidated into `references/cli.md`, and `references/api.md` — covering
   the REST `/stacks` endpoints, the async merge API, GraphQL, and webhooks — is
   written from the upstream API docs, which upstream's skill does not cover.
-  Frontmatter lives in `skill.nix` per this repo's convention, and the
+  Frontmatter lives in `SKILL.md` per this repo's convention, and the
   description is rewritten as triggering conditions only. Factual details
   (the `view --json` schema, exit codes 0–10) were verified against the v0.1.0
   Go source rather than the prose, which is incomplete on both.

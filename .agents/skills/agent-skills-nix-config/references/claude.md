@@ -26,9 +26,9 @@ frontmatter.
 
 ## Hooks
 
-Repository hooks live under `hooks/` and are folded into
-`programs.claude-nix.extraHooks`. Cross-runtime plugin hooks are collected from
-plugin passthru data in `flake.nix`.
+The Claude plugin ships the SessionStart hook from `hooks/`. Separately,
+`flake.nix` folds cross-runtime plugins’ `passthru.claudeHooks` into
+`programs.claude-nix.extraHooks`. Do not register the SessionStart hook twice.
 
 ## Target Build
 

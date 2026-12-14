@@ -6,8 +6,8 @@ description: Build contract and release flow for the agent-skills Nix repository
 # Agent Skills Nix Configuration
 
 This repository is the source of truth for skills shared by Claude Code,
-Codex, Antigravity CLI, and Pi. Use `writing-skills` for authoring method and
-this skill for the repository's build contract.
+Codex, Antigravity CLI, and Pi. For authoring, use
+[writing-agent-skills](../writing-agent-skills/SKILL.md); this skill covers packaging.
 
 For one runtime's settings, permissions, hooks and Home Manager options, read
 its reference:
@@ -16,8 +16,9 @@ its reference:
 - [references/codex.md](references/codex.md): Codex through `codex-nix`
 - [references/antigravity.md](references/antigravity.md): Antigravity CLI
   through `antigravity-cli-nix`
-- Pi: `modules/pi-profile.nix` here holds the profile (extensions, auto-mode
-  denied paths, prompt); `modules/ai/pi.nix` in the dotfiles enables it
+- Pi: `modules/pi-profile.nix` sets Pi defaults and credential prompts.
+  `modules/auto-mode-policy.nix` holds shared classifier policy. The dotfiles
+  enable the profile in `modules/ai/pi.nix`.
 
 ## Source Layout
 
@@ -81,7 +82,7 @@ Subagents live in `agents/<name>.md`. Their frontmatter requires a description;
 the name defaults to the filename. The parser accepts the modeled agent fields
 and rejects unknown keys. Shared subagents currently fan out to Claude, Codex,
 and Antigravity, with only fields supported by each agent format. Pi packages
-skills, prompt templates, and extensions, but does not convert shared subagents.
+skills and extensions, but does not convert shared subagents.
 
 ## Permissions
 
@@ -109,13 +110,13 @@ nix build .#antigravity-plugin
 nix build .#pi-plugin
 ```
 
-To try a change on this machine before releasing it, build the dotfiles
-against the working copy:
+To try a change before release, build the requested host against the working
+copy. For example, for the NixOS host `elphael`:
 
 ```sh
-cd ~/Development/dotfiles
-nix build --no-link --override-input agent-skills path:$HOME/Development/agent-skills \
-  .#darwinConfigurations.torrent.config.home-manager.users.joe.home.path
+cd ~/dotfiles
+nix build --no-link --override-input agent-skills git+file://$HOME/Development/agent-skills \
+  .#nixosConfigurations.elphael.config.system.build.toplevel
 ```
 
 ## Release and apply

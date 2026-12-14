@@ -37,7 +37,7 @@ Module path: `programs.codex-nix`
 The activation script (`copyCodexNixConfig`):
 
 1. **config.toml** — If the file exists, converts existing TOML to JSON, deep-merges with generated config via `jq -s '.[0] * .[1]'`, converts back to TOML. If no file exists, copies the generated config directly. Permissions set to 600.
-2. **hooks.json** — Same deep-merge strategy: existing hooks are preserved, new hooks merged on top.
+2. **hooks.json** — Legacy event keys are migrated under `hooks`, then generated hooks are merged on top.
 3. **Agent TOML files** — Copied from collected plugin agent derivations into `~/.codex/agents/`.
 4. **AGENTS.md** — Written from `agentsMd` option if non-empty.
 
@@ -49,10 +49,9 @@ store build lacks, failing with "this CLI has no complete local package".
 ## Key config.toml Options
 
 ```toml
-model = "o4-mini"
-approval_policy = "on-request"   # "suggest", "auto-edit", "full-auto", "on-request"
-sandbox_mode = "workspace-write" # "off", "read-only", "workspace-write"
-web_search = true
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "cached"
 model_reasoning_effort = "medium"
 
 [mcp_servers.my-server]
@@ -67,8 +66,7 @@ Agents are TOML files in `~/.codex/agents/`. Built via `mkAgent`:
 ```toml
 description = "What this agent does"
 developer_instructions = "System prompt for the agent"
-model = "o4-mini"             # optional
-sandbox_mode = "off"          # optional
+sandbox_mode = "read-only"          # optional
 
 [mcp_servers.some-server]     # optional
 command = "/path/to/server"
@@ -82,7 +80,7 @@ The dotfiles Codex configuration lives at:
 modules/ai/codex.nix   # den.aspects.codex (imports the codex hm module)
 ```
 
-This file sets `programs.codex-nix.enable`, `package`, and `settings` (approval_policy, sandbox_mode, etc.). Plugins are wired through the agent-skills flake.
+The host sets `programs.codex-nix.enable` and `package`. This repository’s `homeManagerModules.codex` supplies plugins and settings, including `approval_policy` and `sandbox_mode`.
 
 ## Target Build
 

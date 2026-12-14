@@ -60,13 +60,6 @@
     "forbid": []
   },
   {
-    "task": "Our garnix CI build for the dotfiles flake is stuck; check what it's doing.",
-    "expect": [
-      "using-garnix-ci"
-    ],
-    "forbid": []
-  },
-  {
     "task": "Route the power traces on this KiCad PCB and run DRC.",
     "expect": [
       "kicad"
@@ -87,13 +80,6 @@
       "test-driven-development",
       "agent-skills-nix-config"
     ]
-  },
-  {
-    "task": "Add a new skill to this agent-skills repo and enable it for pi.",
-    "expect": [
-      "writing-skills"
-    ],
-    "forbid": []
   },
   {
     "task": "What's failing in the CI checks on my open pull request?",
@@ -194,20 +180,6 @@
     ]
   },
   {
-    "task": "/dotfiles-update pi-nix: publish the required dependency changes and leave only that dotfiles input updated and committed locally, without pushing dotfiles or building my machine.",
-    "expect": [
-      "dotfiles-update"
-    ],
-    "forbid": []
-  },
-  {
-    "task": "Explain how Nix flake follows edges work; do not change or publish any repositories.",
-    "expect": [],
-    "forbid": [
-      "dotfiles-update"
-    ]
-  },
-  {
     "task": "In this Rex terminal, split a pane beside you and run the test suite there.",
     "expect": [
       "rex"
@@ -290,34 +262,6 @@
     ]
   },
   {
-    "task": "Update the self-hosted garnix CI OIDC integration from Authentik to AuthHero, including default guest callbacks and access claims.",
-    "expect": [
-      "using-garnix-ci"
-    ],
-    "forbid": []
-  },
-  {
-    "task": "Configure OIDC for a standalone app unrelated to garnix CI.",
-    "expect": [],
-    "forbid": [
-      "using-garnix-ci"
-    ]
-  },
-  {
-    "task": "Our self-hosted Garnix NixOS build succeeded but the cache upload never finished and there is no redeployment.",
-    "expect": [
-      "using-garnix-ci"
-    ],
-    "forbid": []
-  },
-  {
-    "task": "List the groceries in my fridge and suggest dinner from the leftovers.",
-    "expect": [],
-    "forbid": [
-      "using-garnix-ci"
-    ]
-  },
-  {
     "task": "Update CHANGELOG.md under Unreleased with the user-visible changes since the last tag. Don't cut a release.",
     "expect": [
       "changelog-and-versioning"
@@ -374,6 +318,21 @@
     "expect": [
       "jujutsu"
     ],
+    "forbid": []
+  },
+  {
+    "task": "Lint the Nix modules I changed with statix and check their formatting.",
+    "expect": ["nix-helper"],
+    "forbid": []
+  },
+  {
+    "task": "Commit and push the finished changes to the default branch, then make sure the primary checkout is current.",
+    "expect": ["finishing-a-development-branch"],
+    "forbid": []
+  },
+  {
+    "task": "Merge this approved PR and bring my local main checkout up to the merged revision.",
+    "expect": ["finishing-a-development-branch"],
     "forbid": []
   }
 ]

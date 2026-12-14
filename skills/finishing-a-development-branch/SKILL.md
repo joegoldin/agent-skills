@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Integrate or retire a finished branch or jj stack and manage GitHub PR descriptions. Use when opening a PR, editing its description or attaching screenshots, merging, discarding a branch, or cleaning up its workspace.
+description: Finish and publish changes. Use when asked to commit and push finished work, open or merge a PR, edit its description or attach screenshots, discard a branch, or sync the primary checkouts after integration.
 ---
 
 # Finishing a Development Branch
@@ -26,16 +26,16 @@ the failed or missing checks listed. CI and review can proceed there.
   file there, a directory in the default one).
 - **git**: compare `git rev-parse --git-dir` with `--git-common-dir` (both
   resolved with `pwd -P`). If they differ you are in a linked worktree. Check
-  whether HEAD is on a branch or detached; a detached worktree is managed by
-  the harness.
+  whether HEAD is on a branch or detached. Use `git worktree list --porcelain`
+  to locate the primary checkout. A detached HEAD does not establish ownership.
 
-Find the base: usually `trunk()` in jj, or `git merge-base HEAD main` (or
-`master`) in git. If it is unclear, ask.
+Identify the actual remote default (`git ls-remote --symref origin HEAD`), not
+just a branch named `main`. Check whether the requested base differs.
 
 ## 3. Choose the outcome
 
-The outcomes are merging into the base locally, pushing and opening a pull
-request, keeping the work as it is, and discarding it. When the user has
+The outcomes include a local merge, an authorized direct push, a pull request,
+keeping the work as it is, or discarding it. When the user has
 already said which they want, do that. Otherwise ask, briefly. A detached
 worktree can't be merged locally; it can be pushed as a new branch, kept or
 discarded.
@@ -54,9 +54,8 @@ jj rebase -b @ -d main
 jj bookmark set main -r @-
 
 # git: from the main checkout
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
-git checkout main && git pull && git merge <feature-branch>
+cd "$MAIN_ROOT"  # primary checkout identified in step 2
+git switch "$DEFAULT" && git pull --ff-only origin "$DEFAULT" && git merge <feature-branch>
 ```
 
 Verify the merged result: reuse evidence only if its inputs still match, otherwise
@@ -64,6 +63,11 @@ rerun the affected gates. Then clean up the workspace (step 5) and,
 in git, delete the branch with `git branch -d <feature-branch>`. Delete it
 after removing the worktree, because git won't delete a branch a worktree
 still has checked out.
+
+**Direct push.** When requested and permitted by branch protection, publish the
+tested commit to the named branch. For multiple repositories, push dependencies
+first; then pin their published revisions and test the consumer. A rejected
+push is a reason to fetch and inspect, not to force.
 
 **Push and open a PR.**
 
@@ -85,23 +89,25 @@ force-delete the branch with `git branch -D <feature-branch>`.
 
 ## 5. Clean up the workspace
 
-This applies only after a merge or discard. Remove a workspace only if this
-workflow made it, meaning it lives under `~/.worktrees/`, a project-local
-`.worktrees/` or `worktrees/`, or `~/.config/agent-skills/worktrees/`.
-Anything else belongs to the harness: use its exit tool if it has one, or
-leave the workspace in place.
+After a merge or direct push, finish in each affected repository’s primary
+checkout. Fetch and compare its default branch or bookmark with the remote
+commit. In Git, fast-forward a clean default branch with `git pull --ff-only`
+from its configured upstream. In jj, fetch with `jj git fetch`; check the
+local default bookmark against its remote and the primary working copy’s
+parent. Carry local work forward only when its contents can be preserved and
+verified. Report divergence, conflicts, or a checkout in use instead of
+resetting it, stashing edits, or moving somebody else’s branch.
 
-Run removal from the main checkout, not from inside the workspace, where it
-fails. In git, `MAIN_ROOT` is as in step 4; in jj, it is the default
-workspace's directory (`jj workspace list` names the workspaces).
+Verify the remote commit ID, the local default’s ID, and any remaining
+working changes. For an open PR, report the published head and leave its
+workspace available; do not claim it has landed on the default branch.
 
-```bash
-# jj
-cd "$MAIN_ROOT" && jj workspace forget <name> && rm -rf "$WORKSPACE_PATH"
-
-# git
-cd "$MAIN_ROOT" && git worktree remove "$WORKTREE_PATH" && git worktree prune
-```
+Remove only a clean temporary workspace **this task created** after its work
+has landed or the user has confirmed discard. A familiar path under
+`~/.worktrees/` is not proof of ownership. Run cleanup from the primary
+checkout: `git worktree remove` for Git, or `jj workspace forget` followed by
+removing the verified task directory for jj. Leave pre-existing worktrees and
+unrelated branches alone.
 
 Force-push only when the user asks for it.
 

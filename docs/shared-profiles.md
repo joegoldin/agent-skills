@@ -6,7 +6,7 @@ for handling a GitHub review thread or editing a paragraph are packaged in each
 agent's format.
 
 The shared module manages `~/.agents/skills`, puts the commands skills rely on
-(such as `re-shell`, `figr` and `pxd`) on your PATH, and translates
+(such as `re-shell`, `figr` and `lint-prose`) on your PATH, and translates
 `programs.agent-skills.mcpServers` into each configured agent's format. It also
 applies the shared working rules: Claude Code, Antigravity, and Codex keep their
 built-in prompts, while Pi gets a full replacement prompt. It also sets the

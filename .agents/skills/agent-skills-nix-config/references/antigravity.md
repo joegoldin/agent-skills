@@ -10,7 +10,7 @@ Antigravity reads its config from `~/.gemini/antigravity-cli/`:
 | Path | Purpose |
 |---|---|
 | `~/.gemini/antigravity-cli/settings.json` | Global settings (permissions, sandbox, statusline, env) |
-| `~/.gemini/antigravity-cli/mcp_config.json` | Global MCP servers (not managed by us; per-plugin scoping only) |
+| `~/.gemini/antigravity-cli/mcp_config.json` | Global MCP servers from `mcpServers`; the module also writes `~/.gemini/config/mcp_config.json` by default |
 | `~/.gemini/antigravity-cli/plugins/<name>/plugin.json` | Per-plugin marker — required for discovery |
 | `~/.gemini/antigravity-cli/plugins/<name>/skills/` | Per-plugin skills |
 | `~/.gemini/antigravity-cli/plugins/<name>/agents/` | Per-plugin subagents |
@@ -45,9 +45,11 @@ Module path: `programs.antigravity-cli-nix`
 | Option | Type | Description |
 |---|---|---|
 | `enable` | bool | Enable declarative Antigravity CLI management |
-| `package` | package | The antigravity package (default `pkgs.llm-agents.antigravity`) |
+| `package` | package | The antigravity package (default `pkgs.llm-agents.antigravity-cli`) |
 | `plugins` | list of packages | Plugin derivations from `mkPlugin` — symlinked into `~/.gemini/antigravity-cli/plugins/<name>/` |
 | `settings` | attrs | Contents of `~/.gemini/antigravity-cli/settings.json` |
+| `mcpServers` | attrs | Global servers, including those translated from `programs.agent-skills.mcpServers` |
+| `mcpConfigPaths` | list of strings | Home-relative locations for global server configuration |
 | `extraPackages` | list of packages | Extra packages installed alongside antigravity |
 
 Each plugin's `passthru.meta.name` determines its install directory.

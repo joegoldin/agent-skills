@@ -2,8 +2,8 @@
 name: gh-stack
 description: Create, update and merge GitHub stacked pull requests with gh stack and the stacks API. Use when the user mentions gh stack or stacked or dependent PRs on GitHub.
 # Read-only and local-only operations. Commands that write to GitHub
-# (push, submit, link, merge, unstack) intentionally prompt.
-allowed-tools: Bash(gh stack view:*), Bash(gh stack up:*), Bash(gh stack down:*), Bash(gh stack top:*), Bash(gh stack bottom:*), Bash(gh stack trunk:*), Bash(gh stack checkout:*), Bash(gh stack init:*), Bash(gh stack add:*), Bash(gh stack rebase:*), Bash(gh stack sync:*)
+# (sync, push, submit, link, merge, unstack) intentionally prompt.
+allowed-tools: Bash(gh stack view:*), Bash(gh stack up:*), Bash(gh stack down:*), Bash(gh stack top:*), Bash(gh stack bottom:*), Bash(gh stack trunk:*), Bash(gh stack checkout:*), Bash(gh stack init:*), Bash(gh stack add:*), Bash(gh stack rebase:*)
 ---
 
 # gh-stack
@@ -31,7 +31,7 @@ A PR's own `base.ref` is the branch directly below it in the stack. `stack.base.
 
 ## Setup
 
-Installed declaratively in this environment via `programs.gh.extensions` (dotfiles `modules/home/gh.nix`), pinned to 0.1.0. Verify with `gh stack --version`.
+Installed declaratively in this environment via `programs.gh.extensions` (dotfiles `modules/home/gh.nix`); check the installed version with `gh stack --version`.
 
 Elsewhere: `gh extension install github/gh-stack`.
 
@@ -107,10 +107,10 @@ Non-interactively, pruning only happens with `--prune`. On divergence between th
 **`gh pr merge` cannot merge a stack.** Stacks merge through the async merge API, which `gh stack merge` drives.
 
 ```bash
-gh stack merge 42 --yes            # PR #42 plus every unmerged PR below it
-gh stack merge 7 --yes             # every unmerged PR in stack #7
-gh stack merge 42 --yes --squash   # or --merge, --rebase, --merge-method <method>
+gh stack merge 7 --yes             # after confirming stack #7 is the intended whole stack
 ```
+
+A bare number resolves as a stack number first, then a PR number. For a partial merge, verify the number does not also identify a stack before using `--yes`.
 
 All-or-nothing: if any PR in the set cannot merge, none do. Without a method flag the last-used method is reused. Merge requirements cannot be bypassed, and auto-merge is unsupported for stacked PRs. If the base branch uses a merge queue, the stack is queued instead and the queue picks the method, ignoring any method flag with a warning; queued PRs may land in separate groups.
 
@@ -132,7 +132,7 @@ branches[].pr   number, url, state ("OPEN" | "MERGED" | "QUEUED"); omitted when 
 - Stacks are strictly **linear**: one parent, at most one child. Use separate stacks for parallel work.
 - There is no non-interactive reorder, rename, or removal. Errors may suggest `gh stack modify`, but it is TUI-only — restructure with `unstack` then `init` instead.
 - PR titles and bodies are auto-generated. Use `gh pr edit` afterwards to change them. For screenshots, follow the PR attachment workflow in `finishing-a-development-branch`.
-- `checkout <branch-name>` resolves against local stacks only. Use a stack or PR number to pull a stack down from GitHub.
+- `checkout <branch-name>` checks local stacks first, then remote stacks.
 
 ## API quick reference
 

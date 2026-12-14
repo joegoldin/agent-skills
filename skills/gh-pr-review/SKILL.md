@@ -36,7 +36,7 @@ The extension outputs comment metadata (path, line number). To see surrounding c
 
 ## Subcommands
 
-Default subcommand is `review view`, so bare `gh pr-review` shows all reviews on the current PR.
+Use `gh pr-review review view` to list reviews. Bare `gh pr-review` prints command help.
 
 ### View reviews
 

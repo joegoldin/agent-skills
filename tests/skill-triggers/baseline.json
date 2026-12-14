@@ -1,49 +1,31 @@
 {
-  "Add a --verbose flag to the CLI that prints each file as it is processed.": [
-    "pi-lens-ast-grep",
-    "pi-lens-lsp-navigation",
-    "using-agent-skills"
+  "Show the existing README in a Rex side pane.": [
+    "rex"
   ],
+  "Add a --verbose flag to the CLI that prints each file as it is processed.": [],
+  "Can you brainstorm with me about how project notifications should work? I don't want to build anything yet.": [],
+  "Talk me through the trade-offs between a shared inbox and individual queues before I decide what to build.": [],
   "Let's do this one test-first: write a failing test for the slug() helper handling unicode, then make it pass.": [
-    "pi-lens-ast-grep",
-    "pi-lens-lsp-navigation",
     "test-driven-development"
   ],
   "The login test is flaky. I already tried bumping the timeout and it still fails about one run in five; figure out why.": [
     "systematic-debugging"
   ],
-  "Rename the config key `retries` to `max_retries` across the repo.": [
-    "pi-lens-ast-grep",
-    "pi-lens-lsp-navigation",
-    "using-agent-skills"
-  ],
+  "Rename the config key `retries` to `max_retries` across the repo.": [],
   "Squash my last three jj changes into one and give it a better description.": [
-    "jujutsu",
-    "using-agent-skills"
+    "jujutsu"
   ],
   "Decompile this Android APK and find where it signs its API requests.": [
     "reverse-engineering"
-  ],
-  "Our garnix CI build for the dotfiles flake is stuck; check what it's doing.": [
-    "gh-checks",
-    "using-garnix-ci"
   ],
   "Route the power traces on this KiCad PCB and run DRC.": [
     "kicad"
   ],
   "Edit this blog post so it doesn't read like it was written by an AI.": [
-    "avoid-ai-writing",
-    "prose-craft"
+    "avoid-ai-writing"
   ],
   "Add a new host to my NixOS dotfiles flake.": [
-    "nix-helper",
-    "using-agent-skills"
-  ],
-  "Add a new skill to this agent-skills repo and enable it for pi.": [
-    "agent-skills-nix-config",
-    "nix-helper",
-    "using-agent-skills",
-    "writing-skills"
+    "nix-helper"
   ],
   "What's failing in the CI checks on my open pull request?": [
     "gh-checks"
@@ -55,7 +37,84 @@
   ],
   "Fix the typo in the README title.": [],
   "Reply to the review comments on PR 42 and resolve the threads you addressed.": [
-    "gh-pr-review",
-    "receiving-code-review"
+    "gh-pr-review"
+  ],
+  "Add the before and after screenshots to the description of GitHub PR 42.": [
+    "finishing-a-development-branch"
+  ],
+  "Run the development server in the background so it survives this terminal disconnecting.": [],
+  "Ask another agent to review this change in parallel.": [
+    "pi-peer-sessions"
+  ],
+  "Execute this existing implementation plan with two independent components. Use isolated subagents for the components and review their integration.": [
+    "subagent-driven-development"
+  ],
+  "Implement the tasks in this existing plan yourself; do not delegate or create a new plan.": [
+    "subagent-driven-development"
+  ],
+  "In Pi, investigate two unrelated failures with read-only agents in parallel; do not implement anything.": [
+    "pi-peer-sessions"
+  ],
+  "Set up an isolated worktree for a README typo; the unrelated integration suite is already failing.": [
+    "jujutsu"
+  ],
+  "In this Rex terminal, split a pane beside you and run the test suite there.": [
+    "rex"
+  ],
+  "Use Rex to list my sessions without changing their names or layout.": [
+    "rex"
+  ],
+  "Add a unit test for the parser. Do not open any other terminals.": [],
+  "In Pi, launch one ordinary peer Pi session for a read-only review and coordinate it through Intercom. We are inside Rex (REX_SESSION and REX_BLOCK are set).": [
+    "pi-peer-sessions",
+    "rex"
+  ],
+  "We are inside Rex (REX_BLOCK is set, REX_SESSION is not). Open a peer Pi instance beside this pane for an independent investigation.": [
+    "pi-peer-sessions",
+    "rex"
+  ],
+  "The peer Pi session I launched timed out; recover the Intercom collaboration without accidentally launching a duplicate.": [
+    "pi-peer-sessions"
+  ],
+  "Fix this one-line typo yourself in the current Pi session. Do not delegate or open a terminal.": [],
+  "In Pi, give this existing available Pi session a bounded read-only task through Intercom; do not create another pane.": [
+    "pi-peer-sessions"
+  ],
+  "The Pi peer finished its review. Have it signal completion and ask the user whether to quit; do not silently close its pane.": [
+    "pi-peer-sessions"
+  ],
+  "We are in Rex. The user pre-authorized automatic cleanup of the disposable Pi reviewer pane; verify its graceful exit and close only that pane.": [
+    "pi-peer-sessions",
+    "rex"
+  ],
+  "The tests in this main Pi session passed. Summarize the results here; there is no peer assignment or terminal cleanup to perform.": [],
+  "Update CHANGELOG.md under Unreleased with the user-visible changes since the last tag. Don't cut a release.": [
+    "changelog-and-versioning"
+  ],
+  "Our last stable release was 1.8.4. We removed a documented CLI flag. What should the next version be?": [
+    "changelog-and-versioning"
+  ],
+  "Rename the CLI's private parsing helper and update its unit tests. Do not change the public CLI or release files.": [],
+  "Correct the misspelled label in the existing component and add a regression assertion.": [],
+  "I have two unrelated changes in the same file. Help me commit only the first hunk.": [
+    "jujutsu"
+  ],
+  "Open a PR for this finished feature branch, then remove the temporary worktree once it is merged.": [
+    "finishing-a-development-branch"
+  ],
+  "My jj rebase left a conflict in a middle change; how can I fix it without abandoning its descendants?": [
+    "jujutsu"
+  ],
+  "I finished a jj change and my bookmark stayed on the old parent. How do I advance it locally without pushing?": [
+    "jujutsu"
+  ],
+  "Lint the Nix modules I changed with statix and check their formatting.": [
+    "nix-helper"
+  ],
+  "Commit and push the finished changes to the default branch, then make sure the primary checkout is current.": [
+    "finishing-a-development-branch"
+  ],
+  "Merge this approved PR and bring my local main checkout up to the merged revision.": [
+    "finishing-a-development-branch"
   ]
 }

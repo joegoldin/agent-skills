@@ -6,13 +6,14 @@ allowed-tools: Bash(statix:*) Bash(nixfmt:*)
 
 # Nix helper
 
-When you change or review Nix code:
+For a format-only request, run `nixfmt` on just the named files. Otherwise:
 
-1. Run `statix check` on the changed files and fix what it reports within the
-   scope of the task. Leave findings in untouched code alone and mention them.
-2. Format the changed files with `nixfmt`, and only those, so the diff stays
-   about the change.
+1. Run `statix check path/to/file.nix` once per changed file; `check` takes one target.
+   In a review, report findings without editing.
+2. After an edit, run `nixfmt` on the files you changed. For a read-only
+   formatting check, use `nixfmt --check`. Evaluate or build the affected
+   output as well: neither formatter nor linter checks module evaluation.
 
-For questions about options and packages, the nixos MCP server answers from
-the real option and package sets; prefer it to recalling option names. The
-nixd language server is available for definitions and evaluation errors.
+If the runtime exposes the `nixos` MCP server, use it to look up options and
+packages; use `nixd` for definitions when available. Check the repository’s
+locked inputs for the exact version or option a build will use.

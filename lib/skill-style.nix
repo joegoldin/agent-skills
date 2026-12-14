@@ -1,5 +1,5 @@
 { lib }:
-# The writing rules writing-skills teaches, as a build gate, so they hold
+# The writing rules writing-agent-skills teaches, as a build gate, so they hold
 # without anyone remembering them.
 #
 # Descriptions are what every runtime shows the model for every skill on every
@@ -43,9 +43,11 @@ let
   shoutedIn =
     text:
     lib.unique (
-      lib.concatMap (
-        m: if builtins.isList m then [ (builtins.elemAt m 1) ] else [ ]
-      ) (builtins.split "(^|[^A-Za-z_])(${lib.concatStringsSep "|" shouted})([^A-Za-z_]|$)" (stripFences text))
+      lib.concatMap (m: if builtins.isList m then [ (builtins.elemAt m 1) ] else [ ]) (
+        builtins.split "(^|[^A-Za-z_])(${lib.concatStringsSep "|" shouted})([^A-Za-z_]|$)" (
+          stripFences text
+        )
+      )
     );
   # The description line as written, before any unquoting.
   rawDescription =
@@ -71,9 +73,8 @@ in
       desc = parsed.fields.description or "";
       words = shoutedIn parsed.body;
     in
-    lib.optional (
-      lib.stringLength desc > maxDescription
-    ) "${name}: description is ${toString (lib.stringLength desc)} characters, over ${toString maxDescription}"
+    lib.optional (lib.stringLength desc > maxDescription)
+      "${name}: description is ${toString (lib.stringLength desc)} characters, over ${toString maxDescription}"
     ++ lib.optional (brokenPlainScalar (rawDescription text)) "${name}: unquoted description contains ': ' or ' #', which YAML rejects; reword or quote it"
     ++ lib.optional (words != [ ]) "${name}: shouted imperative(s) in the body: ${toString words}";
 }

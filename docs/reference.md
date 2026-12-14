@@ -26,6 +26,18 @@ See [the shared options](../modules/agent-skills.nix),
 [the Pi profile](../modules/pi-profile.nix), and the
 [pi-nix README](https://github.com/joegoldin/pi-nix#readme) for Pi's base options.
 
+## How Pi invokes skills
+
+The package manifest points Pi at `skills/`. Pi lists each automatic skill’s
+name, description and file location; the model opens the matching `SKILL.md`
+with `read`. It is a model choice, not a keyword rule. Use `/skill:nix-helper`
+to invoke that skill explicitly. Manual-only skills such as `brainstorming`
+have a command but are absent from the automatic listing.
+
+The two [maintainer skills](../.agents/skills/) load from a trusted checkout,
+not from the installed package. See [testing a skill](../.agents/skills/writing-agent-skills/testing.md)
+for the offline discovery check and the live model tests.
+
 ## What's in the repo
 
 - [`skills/`](../skills/) is the catalog. Each `SKILL.md` says when to use the

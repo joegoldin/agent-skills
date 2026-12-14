@@ -95,7 +95,7 @@ Accepts a stack number, PR number, PR URL, or branch name.
 
 - A bare number resolves as a **stack number first**, then a PR number, then a branch name.
 - Stack numbers, PR numbers, and PR URLs fetch from GitHub, pull the branches down, and set up local tracking.
-- A **branch name resolves against locally tracked stacks only** and never contacts GitHub. Use a stack or PR number to pull down a stack that is not tracked locally.
+- A branch name checks locally tracked stacks first, then looks for a matching branch on remote stacks.
 - If a local stack already covers those branches with a different composition, `checkout` **cannot be forced past it**. Run `gh stack unstack --local` first (this keeps the stack on GitHub), then retry.
 - `checkout` has no flags. It relies on `remote.pushDefault` when several remotes exist.
 
@@ -111,7 +111,7 @@ Removes the stack **grouping** only. It never deletes pull requests or branches.
 
 ### merge
 
-- Scope with an argument: a **PR number** merges that PR and every unmerged PR below it; a **stack number** merges every unmerged PR in that stack. No argument uses the current active local stack.
+- A bare number resolves as a stack number first. If no stack matches, a **PR number** merges that PR and every unmerged PR below it; a **stack number** merges every unmerged PR in that stack. No argument uses the current active local stack.
 - **All-or-nothing.** If any PR in the merge set cannot be merged, none are, and the reason is reported.
 - Method comes from `--squash`, `--rebase`, `--merge`, or `--merge-method <method>`. Without one, the last-used method is reused.
 - Only basic PR state is checked before merging (open, not a draft). Branch protection and rules are evaluated when the merge runs. **Bypassing merge requirements is not supported for stacks.**

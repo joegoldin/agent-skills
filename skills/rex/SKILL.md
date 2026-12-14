@@ -1,6 +1,6 @@
 ---
 name: rex
-description: Operate Rex sessions, tabs, panes, terminals, and connected apps. Use when the user asks to control Rex, to arrange or inspect terminals inside Rex, or when authorized Pi peer collaboration needs a Rex pane.
+description: Control Rex sessions, tabs, panes, terminals and connected apps. For Pi peer work, load alongside pi-peer-sessions when the task identifies Rex as the terminal (including REX_BLOCK) and asks to launch or clean up a peer. Otherwise peer coordination needs only pi-peer-sessions.
 ---
 
 # Rex

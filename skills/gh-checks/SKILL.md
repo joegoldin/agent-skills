@@ -35,7 +35,7 @@ gh pr checks <PR_NUMBER> --repo <OWNER/REPO>
 This gives a table of all checks with their status/conclusion. Use `--json` for structured output:
 
 ```sh
-gh pr checks <PR_NUMBER> --json name,status,conclusion,detailsUrl
+gh pr checks <PR_NUMBER> --json name,state,bucket,link
 ```
 
 ### Detailed check run info via API
@@ -107,8 +107,8 @@ When checking many PRs at once, be efficient:
 ```sh
 for pr in <PR_NUMBERS>; do
   echo "=== PR #$pr ==="
-  gh pr checks $pr --repo <OWNER>/<REPO> --json name,conclusion \
-    --jq '.[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.name): \(.conclusion)"'
+  gh pr checks $pr --repo <OWNER>/<REPO> --json name,bucket,state \
+    --jq '.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.name): \(.state)"'
 done
 ```
 

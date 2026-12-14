@@ -1,21 +1,25 @@
-# Testing a skill
+# Test the candidate, not the installed profile
 
-Three checks, from cheapest to most thorough. Use the ones the change needs.
+From the repository root, `nix flake check` tests Pi’s native registration,
+manual-only commands, and project-local discovery without contacting a model.
+For model behavior, use the pinned base Pi and only the candidate skills:
 
-## Does it load when it should?
-
-`tests/skill-triggers/` in the agent-skills repo asks a real pi session which
-skills it would load for each task in `cases.json`, given only the names and
-descriptions it sees, and checks the picks against what each case expects and
-forbids.
-
-```sh
-PI=<pi built from the change>/bin/pi tests/skill-triggers/run.py --compare tests/skill-triggers/baseline.json
+```fish
+set pi_base (nix build --inputs-from . --no-link --print-out-paths pi-nix#coding-agent-bun)/bin/pi
+set catalog (nix build --no-link --print-out-paths .#pi-plugin)/skills
+env PI=$pi_base python3 tests/skill-triggers/run.py --skills $catalog
+env PI=$pi_base python3 tests/skill-triggers/live_reads.py --skills $catalog
 ```
 
-Add a case for every new skill: one task that should select it, and one nearby
-task that should not. When a description change is meant to narrow a trigger,
-add the task it should stop matching to that case's `forbid`.
+The first suite asks which descriptions fit the tasks in `cases.json`. The
+second gives Pi ordinary requests and checks successful reads of the actual
+candidate `SKILL.md` files (plus a non-match). Both need a configured model.
+Use `--model` on the live-read suite to select one explicitly. A model saying
+it would load a skill is not evidence that it opened the file.
+
+Add cases where the skill should and should not load. For a repo-local skill,
+test in a trusted project; don’t put it in the global catalog to make a test
+pass.
 
 ## Does the wording do what you meant?
 

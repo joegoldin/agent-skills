@@ -139,7 +139,7 @@
           };
 
           skills = build.discoverSkills ./skills;
-          # Commands the skills tell agents to run (re-shell, figr, pxd, ...).
+          # Commands the skills tell agents to run (re-shell, figr, ...).
           skillTools = build.skillPackagesOf skills;
 
           promptLib = import ./lib/prompt.nix { inherit lib; };
@@ -159,7 +159,7 @@
           re-shell = pkgs.callPackage ./packages/re-shell { };
 
           # ── Claude plugin ──
-          # Skill-owned tool packages (figr, pxd, vibecad, lint-prose,
+          # Skill-owned tool packages (figr, vibecad, lint-prose,
           # re-shell) ride in via each skill's sidecar `packages`, not
           # extraPackages.
           claude-plugin = build.buildPlugin {
@@ -848,14 +848,9 @@
               }
               ''
                 jq -e '(.pi.prompts // []) | length == 0' ${piTree}/package.json >/dev/null
-                for name in brainstorming dotfiles-update; do
-                  test -f ${piTree}/skills/$name/SKILL.md
-                  test ! -e ${piTree}/prompts/$name.md
-                done
-                grep -qxF 'argument-hint: "[input or dependency repository]"' ${piTree}/skills/dotfiles-update/SKILL.md
-                test ! -e ${piTree}/skills/nix-dotfiles
-                grep -qF '$ARGUMENTS' ${piTree}/skills/dotfiles-update/SKILL.md
-                grep -qxF 'disable-model-invocation: true' ${piTree}/skills/dotfiles-update/SKILL.md
+                test ! -e ${piTree}/prompts/brainstorming.md
+                grep -qxF 'argument-hint: "<idea or design question>"' ${piTree}/skills/brainstorming/SKILL.md
+                grep -qxF 'disable-model-invocation: true' ${piTree}/skills/brainstorming/SKILL.md
                 test ! -e ${piTree}/skills/using-agent-skills
                 test ! -e ${piTree}/prompts/using-agent-skills.md
                 test ! -e ${piTree}/skills/no-plan
@@ -1072,39 +1067,48 @@
             let
               pi = lib.getExe self.packages.${system}.pi;
             in
-            pkgs.runCommand "pi-launcher-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
-              export HOME="$TMPDIR/home"
-              unset PI_CODING_AGENT_DIR
-              profile="$HOME/.pi/agent"
-              mkdir -p "$profile"
-              printf '%s\n' '{"sentinel":true,"defaultModel":"old"}' > "$profile/settings.json"
+            pkgs.runCommand "pi-launcher-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.jq
+                  pkgs.python3
+                ];
+              }
+              ''
+                export HOME="$TMPDIR/home"
+                unset PI_CODING_AGENT_DIR
+                profile="$HOME/.pi/agent"
+                mkdir -p "$profile"
+                printf '%s\n' '{"sentinel":true,"defaultModel":"old"}' > "$profile/settings.json"
 
-              ${pi} --version
-              test ! -e "$HOME/.pi/agent-skills"
-              jq -e '
-                .sentinel == true and .defaultModel == "gpt-6.3-astra" and .tuiMode == "fullscreen"
-                and (.enabledModels | index("openai/gpt-6.3-astra") != null and all(startswith("openai/gpt-6.2-") | not))
-                and .chatView == "full" and .chatShortcut == "alt+shift+c"
-                and (.extensions | index("-builtin:mcp") != null)
-                and (.packages | any(endswith("-agent-skills-pi-complete")))
-                and (.packages | any(endswith("-agent-skills-temporal-pi-complete")))
-              ' "$profile/settings.json"
-              jq -e '
-                (.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null)
-                and .["tui.altScreen.previousPrompt"] == "ctrl+up"
-                and .["tui.altScreen.nextPrompt"] == "ctrl+down"
-                and .["tui.altScreen.lastUserPrompt"] == "ctrl+shift+up"
-                and .["tui.altScreen.bottom"] == "ctrl+shift+down"
-              ' "$profile/keybindings.json"
-              jq -e '.permission.path["~/.pi/agent/auth.json"] == "ask"' \
-                "$profile/extensions/pi-permission-system/config.json"
+                ${pi} --version
+                test ! -e "$HOME/.pi/agent-skills"
+                jq -e '
+                  .sentinel == true and .defaultModel == "gpt-6.3-astra" and .tuiMode == "fullscreen"
+                  and (.enabledModels | index("openai/gpt-6.3-astra") != null and all(startswith("openai/gpt-6.2-") | not))
+                  and .chatView == "full" and .chatShortcut == "alt+shift+c"
+                  and (.extensions | index("-builtin:mcp") != null)
+                  and (.packages | any(endswith("-agent-skills-pi-complete")))
+                  and (.packages | any(endswith("-agent-skills-temporal-pi-complete")))
+                ' "$profile/settings.json"
+                jq -e '
+                  (.["tui.editor.deleteWordBackward"] | index("ctrl+w") != null)
+                  and .["tui.altScreen.previousPrompt"] == "ctrl+up"
+                  and .["tui.altScreen.nextPrompt"] == "ctrl+down"
+                  and .["tui.altScreen.lastUserPrompt"] == "ctrl+shift+up"
+                  and .["tui.altScreen.bottom"] == "ctrl+shift+down"
+                ' "$profile/keybindings.json"
+                jq -e '.permission.path["~/.pi/agent/auth.json"] == "ask"' \
+                  "$profile/extensions/pi-permission-system/config.json"
 
-              export PI_CODING_AGENT_DIR="$HOME/custom-pi"
-              ${pi} --version
-              jq -e '.defaultModel == "gpt-6.3-astra"' "$PI_CODING_AGENT_DIR/settings.json"
-              cmp "$profile/keybindings.json" "$PI_CODING_AGENT_DIR/keybindings.json"
-              touch "$out"
-            '';
+                python3 ${./tests/pi-skill-discovery.py} ${pi} ${./.agents/skills}
+
+                export PI_CODING_AGENT_DIR="$HOME/custom-pi"
+                ${pi} --version
+                jq -e '.defaultModel == "gpt-6.3-astra"' "$PI_CODING_AGENT_DIR/settings.json"
+                cmp "$profile/keybindings.json" "$PI_CODING_AGENT_DIR/keybindings.json"
+                touch "$out"
+              '';
 
           pi-peer-wakeups =
             let
@@ -1214,23 +1218,26 @@
             else
               throw "skill style tests failed: ${builtins.toJSON failures}";
 
-          # writing-skills' rules as a gate: short descriptions that parse as
+          # writing-agent-skills' rules as a gate: short descriptions that parse as
           # YAML, no shouted imperatives.
           skill-style =
             let
               style = import ./lib/skill-style.nix { inherit lib; };
-              names = lib.attrNames (
-                lib.filterAttrs (n: t: t == "directory" && builtins.pathExists (./skills + "/${n}/SKILL.md")) (
-                  builtins.readDir ./skills
-                )
-              );
-              failures = lib.concatMap (
-                name:
-                style.check {
-                  inherit name;
-                  text = builtins.readFile (./skills + "/${name}/SKILL.md");
-                }
-              ) names;
+              checkDirectory =
+                dir:
+                lib.concatMap (
+                  name:
+                  let
+                    path = dir + "/${name}/SKILL.md";
+                  in
+                  lib.optionals (builtins.pathExists path) (
+                    style.check {
+                      inherit name;
+                      text = builtins.readFile path;
+                    }
+                  )
+                ) (lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir)));
+              failures = checkDirectory ./skills ++ checkDirectory ./.agents/skills;
             in
             if failures == [ ] then
               pkgs.runCommand "skill-style" { } "touch $out"
@@ -1326,7 +1333,7 @@
                 inherit pkgs lib;
                 claudeLib = import "${claude-nix}/lib" { inherit pkgs; };
               };
-              skills = build.discoverSkills ./skills;
+              skills = build.discoverSkills ./skills ++ build.discoverSkills ./.agents/skills;
               # toJSON forces every parsed/linted field deeply.
               summary = builtins.toJSON (
                 map (s: {
@@ -1561,7 +1568,7 @@
           {
             # Pi and another runtime can both import this function module.
             key = "${self}/homeManagerModules/agent-skills";
-            # Skill commands (re-shell, figr, pxd, ...) on the login shell's
+            # Skill commands (re-shell, figr, ...) on the login shell's
             # PATH, which Pi, Codex, Antigravity and a person at a terminal
             # all use. After the agent's own package: the launchers take the
             # first entry as the agent executable.
