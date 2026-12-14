@@ -40,6 +40,14 @@ in
 {
   inherit (profile.messaging) inboundTrigger;
   failures = lib.debug.runTests {
+    testDefaultRuntime = {
+      expr = profile.runtime;
+      expected = "bolt";
+    };
+    testBunRuntimeOverride = {
+      expr = (evaluate piModule { programs.pi.coding-agent.runtime = "bun"; }).runtime;
+      expected = "bun";
+    };
     testPeerProfileStartsNewAssignments = {
       expr = profile.messaging.inboundTrigger;
       expected = "always";
