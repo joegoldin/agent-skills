@@ -1092,6 +1092,7 @@
                 jq -e '
                   .sentinel == true and .defaultModel == "gpt-6.3-astra" and .tuiMode == "fullscreen"
                   and (.enabledModels | index("openai/gpt-6.3-astra") != null)
+                  and (.enabledModels | index("synthetic/hf:Amazon-FMR/Ergo") != null)
                   and ([.enabledModels[] | select(startswith("openai/gpt-6.2-"))] == ["openai/gpt-6.2-sol"])
                   and .chatView == "full" and .chatShortcut == "alt+shift+c"
                   and (.extensions | index("-builtin:mcp") != null)

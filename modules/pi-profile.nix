@@ -126,6 +126,7 @@ in
           "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214"
           "synthetic/hf:moonshotai/Kimi-K3.1-Pro"
           "synthetic/hf:thinkingmachines/Inkling-2-Mini"
+          "synthetic/hf:Amazon-FMR/Ergo"
         ];
         # Use the adapter for both shared .mcp.json and Pi's own MCP file.
         extensions = [ "-builtin:mcp" ];
