@@ -25,6 +25,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    pi-terminal-host = {
+      url = "github:joegoldin/pi-terminal-host";
+      flake = false;
+    };
+
     # ── re-shell reverse-engineering devShell inputs ──
     # Only the `devShells.<linux>.re-shell` output uses these; the plugin
     # builds do not. See ATTRIBUTION.md (schlarpc/re-shell).
@@ -66,6 +71,7 @@
       antigravity-cli-nix,
       codex-nix,
       pi-nix,
+      pi-terminal-host,
       pyproject-nix,
       uv2nix,
       pyproject-build-systems,
@@ -1495,7 +1501,14 @@
               pi-nix.homeManagerModules.coding-agent
               self.homeManagerModules.agent-skills
               ./modules/pi-profile.nix
+              {
+                # Use the profile's libghostty-vt even on hosts with older nixpkgs.
+                programs.pi.coding-agent.custom.terminalHost = lib.mkDefault (
+                  nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.callPackage pi-terminal-host { }
+                );
+              }
             ];
+
             # pi loads a package directory wholesale — its skills, prompt
             # templates, and extensions in one entry. Local absolute paths
             # are a first-class package source, so the store paths go in
