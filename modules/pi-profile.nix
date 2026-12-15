@@ -122,7 +122,7 @@ in
           "cerebras/qwen-3.8-27b"
           "synthetic/hf:zai-org/GLM-5.3"
           "synthetic/hf:zai-org/GLM-5.3-Flash"
-          "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"
+          "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214"
           "synthetic/hf:moonshotai/Kimi-K3.1-Pro"
           "synthetic/hf:thinkingmachines/Inkling-2-Mini"
         ];
