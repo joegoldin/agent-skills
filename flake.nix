@@ -1085,7 +1085,8 @@
                 test ! -e "$HOME/.pi/agent-skills"
                 jq -e '
                   .sentinel == true and .defaultModel == "gpt-6.3-astra" and .tuiMode == "fullscreen"
-                  and (.enabledModels | index("openai/gpt-6.3-astra") != null and all(startswith("openai/gpt-6.2-") | not))
+                  and (.enabledModels | index("openai/gpt-6.3-astra") != null)
+                  and ([.enabledModels[] | select(startswith("openai/gpt-6.2-"))] == ["openai/gpt-6.2-sol"])
                   and .chatView == "full" and .chatShortcut == "alt+shift+c"
                   and (.extensions | index("-builtin:mcp") != null)
                   and (.packages | any(endswith("-agent-skills-pi-complete")))
