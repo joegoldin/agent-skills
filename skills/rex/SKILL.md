@@ -17,7 +17,9 @@ scripting.
 Current Rex infers the session from that block and accepts its full ID anywhere
 in the CLI a session selector is expected: `-s "$REX_BLOCK"`. Older versions
 also set `REX_SESSION`; verify it with `rex whoami --json` if the installed CLI
-needs a session ID. Inherited IDs aren't proof a target is still live:
+needs a session ID. If Rex says it can't identify the caller, `whoami` and
+`REX_BLOCK` may both point to another pane. Use explicit session and block IDs
+from inspected state, or ask which pane the user means.
 
 | User's location | Target |
 | --- | --- |
@@ -53,11 +55,10 @@ Rex's skill and awareness configuration are Nix-managed here. Use
 `rex skill status` to inspect installation; do not run `rex skill setup` or
 `rex skill remove` over the managed configuration.
 
-To check whether a pane can resume, inspect `program_resume_records` on that
-block. `program_differs` means Rex did not verify the reported command against
-the running process. A Pi session owned by Bun can show this even with the
-built-in `pi` rule. Keep the rejection; do not trust an interpreter or restart
-the server to test a live session.
+A server restart restores the layout, but a pane may come back as a shell.
+Check the [resume records](references/operations.md#check-server-restart-behavior)
+before promising that a conversation will return. Never restart a live server
+to test this.
 
 For authorized Pi collaboration, follow `pi-peer-sessions`. Its Intercom `spawn`
 action opens ordinary Pi beside the caller without taking focus and returns the

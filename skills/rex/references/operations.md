@@ -55,6 +55,36 @@ Key names are case-insensitive: `send-key G` sends lowercase `g`. Use `shift+g`
 or `send` for uppercase text. Capture after an interrupt and check process state;
 a pane kept open after exit is not evidence that its program is still running.
 
+## Check server restart behavior
+
+Reopening a client reconnects to running processes. A [server restart](https://www.superlogical.com/rex/docs/features/session-restore.md)
+restores the layout and working directories, then starts eligible programs
+again. It doesn't restore a running shell's environment or in-flight work.
+
+```fish
+rex config check
+rex block call -b BLOCK process
+rex block call -b BLOCK program_resume_records
+```
+
+Check the rule, then the record for the intended process. Avoid pasting full
+records into chat: arguments can contain paths and prompt text.
+
+- An empty `records` list means Rex has no resume command. Pi reports its own
+  session. Claude Code needs the SessionStart hook and a trusted project.
+  `rex skill status` checks Rex's own installation, not Nix plugin hooks.
+  For Codex, check `/hooks` and the record rather than assuming a rule suffices.
+- `flags_differ` or `flag_not_listed`: compare the launcher flags with the
+  [resume rules](https://www.superlogical.com/rex/docs/customize/resume-rules.md).
+  The Nix Pi launcher supplies its own extensions and prompts on every start.
+  Drop those arguments on resume rather than replaying old store paths.
+- `program_differs` means the executable didn't match. `wrapped` means another
+  program sits between the shell and the agent. Check the process tree. Don't
+  trust a general interpreter to make the error go away.
+- A record without `untrusted_reason` is eligible, not a guarantee. After an
+  authorized config change, `rex config reload` reapplies the rules without
+  restarting the server. Check the record again.
+
 ## Remote hosts and app clients
 
 A **host** runs programs. A **client** displays sessions. Start discovery with:
@@ -82,15 +112,16 @@ With no saved host, use `rex -S ssh://USER@HOST:PORT ls --json` with the user's
 SSH config and credentials. Use brackets for IPv6 and percent-encode spaces in
 socket paths. If SSH requires an interactive login or host-key confirmation,
 have the user establish it in their own terminal. Read `rex hosts check` or
-`rex server status` for the actual connection or startup error before retrying.
+`rex server status` for the connection or startup error before retrying.
 
 For an unmanaged Linux host with no Rex, `rex server install --label LABEL ssh://HOST`
 can install Rex for that user, configure the personal server, and save the host.
 Run it only when the user asks to install there. On a Nix-managed host, use
 its declared service and package instead.
 
-For app-only changes, select the named device's client and inspect its available
-actions before calling them:
+For app actions, use the named device or the latest prompt's `<rex-client>` ID.
+If the tag is missing, don't reuse a previous prompt's client. Check
+`rex client ls -s "$REX_BLOCK"` and inspect the available actions:
 
 ```fish
 rex client ls
@@ -100,11 +131,18 @@ rex -C CLIENT do session.select session_id=SESSION
 
 Global `-C` and `-S` options precede the command. Action arguments are `KEY=VALUE`
 or JSON via `--args`; `.args` in the action listing gives the schema. Client
-IDs can change on reconnect. For `session.select`, use the actual session ID
+IDs can change on reconnect. For `session.select`, use the session ID
 from `rex whoami --json` or session inspection, not a block ID: the CLI passes
 client action arguments through unchanged. An attachment to a session does not
 establish which session the user is viewing. Listing actions does not grant Remote Control;
 if the app refuses, report its message rather than changing its settings.
+
+`rex -C CLIENT open report.pdf` copies a terminal-side file to the client and
+opens it there. `rex open http://localhost:3000` forwards the terminal host's
+port to the owning app. For a URL without opening a browser, use
+`rex -S devbox forward open --url-only BLOCK` and keep the forwarding process
+alive while needed. `rex forward ls` lists forwards. Only forward an SSH agent
+on explicit request: the host can use it to sign with the user's keys.
 
 ## Discover unsupported or advanced operations
 
